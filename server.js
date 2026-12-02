@@ -288,4 +288,38 @@ app.get('/api/purchases', (req, res) => {
 
 // ---- Donation ----
 app.post('/api/donations', (req, res) => {
-  const uid = req.user.id, b = db.prepare('SELECT * FROM batches WHERE id
+  const uid = req.user.id, b = db.prepare('SELECT * FROM batches WHERE id=? AND user_id=?').get((req.body || {}).batch_id, uid);
+  if (!b || b.qty <= 0) throw httpErr(404, 'Batch not found');
+  const q = Math.min(req.body.qty != null ? num(req.body.qty, 'qty') : b.qty, b.qty);
+  db.transaction(() => {
+    db.prepare('UPDATE batches SET qty=ROUND(qty-?,4) WHERE id=?').run(q, b.id);
+    db.prepare('INSERT INTO donations(user_id,food_id,qty,value,organization,donated_at) VALUES(?,?,?,?,?,?)').run(uid, b.food_id, q, q * b.unit_price, req.body.organization || null, today());
+  })();
+  res.status(201).json({ donated: q });
+});
+app.get('/api/donations', (req, res) => {
+  res.json(db.prepare('SELECT d.id, f.name AS n, d.qty AS q, f.unit AS u, d.value AS c, d.donated_at AS d, d.organization FROM donations d JOIN foods f ON f.id=d.food_id WHERE d.user_id=? ORDER BY d.id').all(req.user.id));
+});
+
+// ---- Demo data (per user) ----
+app.post('/api/seed', (req, res) => {
+  const uid = req.user.id;
+  if (db.prepare('SELECT 1 FROM foods WHERE user_id=?').get(uid)) return res.json({ skipped: true });
+  const F = [['Milk', 'L', 2, 90, 2, 6, '8901234567890'], ['Egg', 'pcs', 6, 14, -1, 18, '8901234500011'], ['Tomato', 'kg', 1, 60, 1, 1, '8901234500022'], ['Chicken', 'kg', 1, 220, 2, 3, '8901234500033'],
+    ['Rice', 'kg', 5, 75, 180, 4, '8901234500044'], ['Onion', 'kg', 2, 50, 30, 6, '8901234500055'], ['Potato', 'kg', 2, 40, 25, 2, '8901234500066'], ['Bread', 'pcs', 1, 50, 3, 3, '8901234500077']];
+  db.transaction(() => {
+    F.forEach(([n, u, m, p, d, q, code], i) => {
+      const id = db.prepare('INSERT INTO foods(user_id,name,unit,min_stock,unit_price,barcode) VALUES(?,?,?,?,?,?)').run(uid, n, u, m, p, code).lastInsertRowid;
+      const pr = db.prepare('INSERT INTO purchases(user_id,food_id,qty,unit_price,total_cost,expiry_date,purchased_at) VALUES(?,?,?,?,?,?,?)').run(uid, id, q, p, q * p, addDays(d), addDays(-5)).lastInsertRowid;
+      db.prepare('INSERT INTO batches(user_id,food_id,purchase_id,qty,unit_price,expiry_date) VALUES(?,?,?,?,?,?)').run(uid, id, pr, q, p, addDays(d));
+      for (let k = 1; k <= 14; k++) db.prepare('INSERT INTO consumptions(user_id,food_id,qty,used_at) VALUES(?,?,?,?)').run(uid, id, +(m * 0.4 * (0.6 + ((k * 7 + i) % 5) / 5)).toFixed(2), addDays(-k));
+    });
+    [['Milk', 2, 180, 20], ['Bread', 3, 150, 9], ['Chicken', 1, 220, 3], ['Tomato', 2, 120, 35]].forEach(([n, q, c, ago]) =>
+      db.prepare('INSERT INTO waste(user_id,food_id,qty,cost,reason,wasted_at) SELECT ?,id,?,?,?,? FROM foods WHERE user_id=? AND name=?').run(uid, q, c, 'expired', addDays(-ago), uid, n));
+  })();
+  res.status(201).json({ seeded: true });
+});
+
+app.use(express.static(path.join(__dirname, 'public')));
+app.use((err, req, res, next) => { if (!err.status) console.error(err); res.status(err.status || 500).json({ error: err.status ? err.message : 'Server error' }); });
+app.listen(PORT, () => console.log(`FoodWise running on http://localhost:${PORT}`));
