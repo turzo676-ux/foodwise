@@ -80,4 +80,811 @@ body{margin:0;background:var(--bg);color:var(--tx);font:14.5px/1.5 system-ui,-ap
 .k{font-size:24px;font-weight:800;line-height:1.2}.m{color:var(--mu);font-size:12px}
 h3{margin:0 0 10px;font-size:15.5px;color:#13381c;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tbl-wrap{overflow-x:auto}
-table{width:1
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{background:#f7faf6;color:#3b523e;font-weight:700;font-size:12px;text-transform:uppercase}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.b{border:0;border-radius:7px;padding:5px 10px;cursor:pointer;font-size:12px;font-weight:600;background:var(--ac);color:#fff;margin:1px}.b.w{background:var(--wr)}.b.r{background:var(--rd)}.b.o{background:#fff;color:var(--tx);border:1px solid var(--bd)}
+.t{font-size:11px;padding:2px 8px;border-radius:10px;color:#fff;background:var(--ac);font-weight:600}.t.w{background:var(--wr)}.t.r{background:var(--rd)}.t.loc{background:#e3f2fd;color:#0d47a1;border:1px solid #bbdefb}.t.frz{background:#e0f7fa;color:#006064;border:1px solid #b2ebf2}.t.pan{background:#fff8e1;color:#e65100;border:1px solid #ffe082}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+input,select{padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:#fafcf9;color:var(--tx);font:inherit;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--ac);background:#fff}
+.bar-bg{background:#eef3ec;border-radius:6px;height:10px;overflow:hidden;margin:4px 0 8px}
+.bar{height:100%;background:var(--ac);border-radius:6px}.bar.rd{background:var(--rd)}
+.chart-cols{display:flex;align-items:flex-end;gap:10px;height:130px;padding:12px 6px 4px;border-bottom:1px solid var(--bd)}
+.col-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:36px}
+.col-bar{width:100%;max-width:34px;background:linear-gradient(180deg,#269640,#146c29);border-radius:6px 6px 0 0;min-height:4px}
+.col-bar.rd{background:linear-gradient(180deg,#ef5350,#c62828)}
+
+@media(max-width:840px){
+  .fw-left{display:none}.fw-wrap{max-width:420px;min-height:auto}.fw-right{padding:28px 22px;border-left:0}
+  .sb{position:fixed;left:-260px;top:0;bottom:0}.sb.open{left:0;box-shadow:6px 0 30px rgba(0,0,0,0.3)}
+  .mob-btn{display:inline-block}
+}
+</style></head><body>
+
+<!-- LOGIN & SIGN-UP SCREEN -->
+<div id="lg">
+  <div class="fw-wrap">
+    <div class="fw-left">
+      <div class="fw-brand">
+        <svg width="52" height="52" viewBox="0 0 64 64" fill="none">
+          <path d="M12 10C12 34 26 48 44 48C44 26 30 12 12 10Z" fill="#52b838"/>
+          <path d="M52 14C34 16 22 30 22 50C40 50 52 36 52 14Z" fill="#177a2c"/>
+          <path d="M27 25v10m-2-10v6m4-6v6m-2 4v11" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="37" cy="29" rx="3.2" ry="4.5" fill="#fff"/>
+          <path d="M37 33v13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="fw-title">FoodWise<sup>®</sup></div>
+          <div class="fw-sub">Smart Food Lifecycle Management</div>
+        </div>
+      </div>
+
+      <div class="fw-hero-txt">
+        <h1>Manage Food,<br>Reduce Waste</h1>
+        <p>Smart food management for<br>a better tomorrow.</p>
+        <div class="fw-feats">
+          <div class="fw-feat">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#15732b" stroke-width="2"><path d="M3 10l9-7 9 7v11H3V10z"/><path d="M9 21v-6h6v6"/></svg>
+            <span>Track<br>Inventory</span>
+          </div>
+          <div class="fw-feat">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#15732b" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>Get<br>Expiry Alerts</span>
+          </div>
+          <div class="fw-feat">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#15732b" stroke-width="2"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="M14 16l-3 3 3 3"/><path d="M8.293 13.596L7.196 9.5 3.1 10.598"/><path d="M9.344 5.811l1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="M13.378 9.633l4.096 1.098 1.097-4.096"/></svg>
+            <span>Reduce<br>Food Waste</span>
+          </div>
+          <div class="fw-feat">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#15732b" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            <span>Live<br>Sustainably</span>
+          </div>
+        </div>
+      </div>
+      <div class="fw-ribbon">Save Food. Save Money. Save Earth.</div>
+    </div>
+
+    <div class="fw-right">
+      <div class="fw-circle-logo">
+        <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
+          <path d="M12 10C12 34 26 48 44 48C44 26 30 12 12 10Z" fill="#52b838"/>
+          <path d="M52 14C34 16 22 30 22 50C40 50 52 36 52 14Z" fill="#177a2c"/>
+          <path d="M27 25v10m-2-10v6m4-6v6m-2 4v11" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="37" cy="29" rx="3.2" ry="4.5" fill="#fff"/>
+          <path d="M37 33v13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="box-login" style="width:100%;display:flex;flex-direction:column;align-items:center">
+        <h2>Welcome Back!</h2>
+        <div class="fw-rsub">Login to your FoodWise account</div>
+        <form class="fw-form" onsubmit="login(this);return false">
+          <div class="fw-inp">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <input name="email" type="text" placeholder="Enter your email" required>
+          </div>
+          <div class="fw-inp">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input id="fw-pass" name="p" type="password" placeholder="Enter your password" required>
+            <button type="button" class="fw-eye" onclick="togglePass('fw-pass')" title="Show/Hide Password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="fw-opts">
+            <label><input type="checkbox" checked> Remember me</label>
+            <a onclick="alert('পাসওয়ার্ড রিসেট করতে System Admin (admin@foodwise.com)-এর সাথে যোগাযোগ করুন।')">Forgot Password?</a>
+          </div>
+          <button type="submit" class="fw-btn">Login to FoodWise</button>
+          <div id="le" class="fw-err"></div>
+          <div class="fw-or">or</div>
+          <div class="fw-create">Don't have an account? <a onclick="switchAuth('reg')">Create Account</a></div>
+        </form>
+      </div>
+
+      <!-- SIGN UP FORM -->
+      <div id="box-reg" style="width:100%;display:none;flex-direction:column;align-items:center">
+        <h2>Create Account</h2>
+        <div class="fw-rsub">Register as Household Owner or Restaurant Manager</div>
+        <form class="fw-form" onsubmit="register(this);return false">
+          <div class="fw-inp">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <select name="role" onchange="document.getElementById('reg-name').placeholder=this.value==='restaurant'?'Restaurant Name':'Your Full Name'">
+              <option value="household">🏠 Household Owner</option>
+              <option value="restaurant">🍽️ Restaurant Manager</option>
+            </select>
+          </div>
+          <div class="fw-inp">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input id="reg-name" name="name" placeholder="Your Full Name" required>
+          </div>
+          <div class="fw-inp">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <input name="email" type="email" placeholder="Enter your email" required>
+          </div>
+          <div class="fw-inp">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input id="fw-rpass" name="p" type="password" placeholder="Create password" required>
+            <button type="button" class="fw-eye" onclick="togglePass('fw-rpass')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <button type="submit" class="fw-btn">Create FoodWise Account</button>
+          <div id="re" class="fw-err"></div>
+          <div class="fw-create">Already have an account? <a onclick="switchAuth('login')">Back to Login</a></div>
+        </form>
+      </div>
+
+      <div class="fw-foot">Together for a Greener Future</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN SIDEBAR APPLICATION -->
+<div class="app" id="app" style="display:none">
+  <aside class="sb" id="sidebar">
+    <div class="sb-top">
+      <span style="font-size:26px">🥗</span>
+      <div><b>FoodWise</b><small id="sb-role-sub">Management System</small></div>
+    </div>
+    <div class="sb-menu" id="nav"></div>
+    <div class="sb-bot"><button onclick="logout()">🚪 Logout</button></div>
+  </aside>
+
+  <div class="main-wrap">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="mob-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+        <strong id="page-title" style="font-size:17px">Dashboard</strong>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <!-- Notification Bell -->
+        <div class="notif-wrap" id="notif-wrap" style="display:none">
+          <button class="bell-btn" onclick="toggleBell(event)" title="Expiry & Stock Notifications">
+            🔔<span class="bell-badge" id="bell-count" style="display:none">0</span>
+          </button>
+          <div class="notif-drop" id="notif-drop">
+            <div class="notif-hdr">
+              <span>🔔 FoodWise Notifications</span>
+              <button class="b o" style="padding:2px 7px;font-size:11px" onclick="enableBrowserPush()">Enable Push</button>
+            </div>
+            <div class="notif-list" id="notif-list"></div>
+            <div class="notif-ftr"><a onclick="document.getElementById('notif-drop').classList.remove('open');go('alerts')">View All Expiry Alerts →</a></div>
+          </div>
+        </div>
+        <div class="u-pill" id="hdr-user"></div>
+      </div>
+    </div>
+    <div class="content" id="v"></div>
+  </div>
+</div>
+
+<script>
+var TOK=localStorage.getItem('fw_token')||'',USER=null,tab='dash',KEY='foodwise_chk';
+var CHK={};try{CHK=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+function saveChk(){try{localStorage.setItem(KEY,JSON.stringify(CHK))}catch(e){}}
+
+var S={items:[],foods:[],waste:{total:0,count:0,monthly_cost:0,byFood:[],byMonth:[],entries:[]},used:[],don:[],purchases:[],suppliers:[],members:[],alerts:{expired:[],expiring:[],low:[]}};
+var ADM={users:[],households:[],restaurants:[],stats:{},wasteByType:[],globalFoods:[]};
+
+var ROLE_LABELS={admin:'System Administrator',restaurant:'Restaurant Manager',household:'Household Owner'};
+var MENUS={
+  admin:[
+    ['dash','📊 Dashboard'],
+    ['users','👥 User Management'],
+    ['roles','🔑 Role Management'],
+    ['houses','🏠 Household Management'],
+    ['rests','🍽️ Restaurant Management'],
+    ['gdb','🥗 Food Database'],
+    ['reports','📈 System Reports']
+  ],
+  restaurant:[
+    ['dash','📊 Dashboard'],
+    ['inv','📦 Inventory / Stock'],
+    ['scan','📷 Barcode Scanner'],
+    ['alerts','⏰ Expiry Alerts'],
+    ['fefo','🧠 FEFO'],
+    ['sup','🚚 Supplier Management'],
+    ['pur','🧾 Purchase Management'],
+    ['cons','🍳 Consumption'],
+    ['wst','🗑️ Waste Management'],
+    ['ana','📉 Waste Analytics'],
+    ['rec','🍲 Recipe Suggestion'],
+    ['pred','📈 Stock Prediction'],
+    ['don','♻️ Donation Management'],
+    ['shop','🛒 Shopping List'],
+    ['mem','👨‍🍳 Staff Management']
+  ],
+  household:[
+    ['dash','📊 Dashboard'],
+    ['inv','📦 My Inventory'],
+    ['scan','📷 Barcode Scanner'],
+    ['alerts','⏰ Expiry Alerts'],
+    ['fefo','🧠 FEFO'],
+    ['cons','🍽️ Consumption'],
+    ['wst','🗑️ Waste Management'],
+    ['ana','📉 Waste Analytics'],
+    ['rec','🍳 Recipe Suggestion'],
+    ['shop','🛒 Shopping List'],
+    ['pred','📈 Stock Prediction'],
+    ['don','♻️ Donation Management'],
+    ['mem','👨‍👩‍👧‍👦 Family Management']
+  ]
+};
+
+var RECIPES=[
+  ["Egg Curry (ডিম ভুনা)",["egg","onion","tomato"]],
+  ["Chicken Curry",["chicken","onion","potato","tomato"]],
+  ["Veg Khichuri",["rice","potato","tomato","onion"]],
+  ["Omelette",["egg","onion","tomato"]],
+  ["French Toast",["bread","egg","milk"]],
+  ["Rice Pudding (পায়েস)",["milk","rice"]],
+  ["Potato Mash",["potato","milk"]],
+  ["Chicken Fried Rice",["chicken","rice","egg","onion"]],
+  ["Tomato Soup",["tomato","onion","milk"]]
+];
+
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function today(){var d=new Date();d.setHours(0,0,0,0);return d}
+function ds(d){return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function dl(exp){return Math.round((new Date(exp+'T00:00')-today())/864e5)}
+function tag(exp){var d=dl(exp);return d<0?'<span class="t r">Expired '+(-d)+'d</span>':d<=3?'<span class="t w">'+d+'d left</span>':'<span class="t">'+d+'d left</span>'}
+function locBadge(l){var c=l==='Fridge'?'loc':l==='Freezer'?'frz':'pan';var ic=l==='Fridge'?'❄️':l==='Freezer'?'🧊':'🗄️';return '<span class="t '+c+'">'+ic+' '+esc(l)+'</span>'}
+function money(n){return '৳'+Math.round(n||0).toLocaleString()}
+function togglePass(id){var x=document.getElementById(id);x.type=x.type==='password'?'text':'password'}
+function switchAuth(m){
+  document.getElementById('box-login').style.display=m==='login'?'flex':'none';
+  document.getElementById('box-reg').style.display=m==='reg'?'flex':'none';
+  document.getElementById('le').textContent='';document.getElementById('re').textContent='';
+}
+function showAuth(on){
+  document.getElementById('lg').style.display=on?'flex':'none';
+  document.getElementById('app').style.display=on?'none':'flex';
+}
+function go(t){
+  tab=t;
+  document.getElementById('sidebar').classList.remove('open');
+  draw();
+}
+
+/* Notification Bell & Browser Push Logic */
+function toggleBell(e){
+  e.stopPropagation();
+  document.getElementById('notif-drop').classList.toggle('open');
+}
+document.addEventListener('click',function(e){
+  var wrap=document.getElementById('notif-wrap');
+  if(wrap&&!wrap.contains(e.target))document.getElementById('notif-drop').classList.remove('open');
+});
+
+function updateNotifications(){
+  var nw=document.getElementById('notif-wrap');
+  if(!USER||USER.role==='admin'){nw.style.display='none';return}
+  nw.style.display='inline-block';
+
+  var ex=S.alerts.expired||[],so=S.alerts.expiring||[],lo=S.alerts.low||[];
+  var total=ex.length+so.length+lo.length;
+  var badge=document.getElementById('bell-count');
+  badge.style.display=total>0?'flex':'none';
+  badge.textContent=total;
+
+  var html='';
+  ex.forEach(i=>{html+='<div class="notif-item"><span>⛔ <b>'+esc(i.name)+'</b> expire হয়ে গেছে!</span><span class="t r">Expired</span></div>'});
+  so.forEach(i=>{html+='<div class="notif-item"><span>⏰ <b>'+esc(i.name)+'</b> ('+i.qty+' '+esc(i.unit)+')</span>'+tag(i.exp)+'</div>'});
+  lo.forEach(i=>{html+='<div class="notif-item"><span>📉 <b>'+esc(i.name)+'</b> stock কম ('+i.qty+' '+esc(i.unit)+')</span><span class="t w">Low</span></div>'});
+  document.getElementById('notif-list').innerHTML=html||'<div class="m" style="padding:12px 0;text-align:center">কোনো নতুন অ্যালার্ট নেই ✅</div>';
+
+  // Browser System Notification (Once per session)
+  if(total>0 && 'Notification' in window && !sessionStorage.getItem('fw_notified_'+USER.id)){
+    var msg=(ex.length?ex.length+'টি খাবার expire হয়েছে। ':'')+(so.length?so.length+'টি খাবার শীঘ্রই expire হবে। ':'')+(lo.length?lo.length+'টি আইটেম low stock।':'');
+    var showPush=()=>{
+      new Notification('🥗 FoodWise Expiry Alert',{body:msg});
+      sessionStorage.setItem('fw_notified_'+USER.id,'1');
+    };
+    if(Notification.permission==='granted')showPush();
+    else if(Notification.permission!=='denied')Notification.requestPermission().then(p=>{if(p==='granted')showPush()});
+  }
+}
+
+function enableBrowserPush(){
+  if(!('Notification' in window)){alert('এই ব্রাউজারে পুশ নোটিফিকেশন সাপোর্ট নেই।');return}
+  Notification.requestPermission().then(p=>{
+    if(p==='granted'){
+      new Notification('🥗 FoodWise Notifications Active',{body:'এখন থেকে মেয়াদ শেষ হওয়ার অ্যালার্ট পপ-আপ হিসেবে পাবেন!'});
+    }else{
+      alert('ব্রাউজার সেটিংস থেকে Notification পারমিশন Allow করুন।');
+    }
+  });
+}
+
+async function api(m,u,b){
+  var r=await fetch('/api'+u,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOK},body:b?JSON.stringify(b):undefined});
+  if(r.status===401){logout();throw new Error('auth')}
+  var j=await r.json().catch(()=>({}));
+  if(!r.ok){alert(j.error||'Error');throw new Error(j.error)}
+  return j;
+}
+
+async function login(f){
+  try{
+    var r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.email.value,password:f.p.value})}),j=await r.json();
+    if(!r.ok){document.getElementById('le').textContent=j.error;return}
+    TOK=j.token;USER=j.user;localStorage.setItem('fw_token',TOK);tab='dash';showAuth(false);refresh();
+  }catch(e){document.getElementById('le').textContent='Server connect হচ্ছে না'}
+}
+
+async function register(f){
+  try{
+    var r=await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name.value,email:f.email.value,password:f.p.value,role:f.role.value})}),j=await r.json();
+    if(!r.ok){document.getElementById('re').textContent=j.error;return}
+    TOK=j.token;USER=j.user;localStorage.setItem('fw_token',TOK);tab='dash';showAuth(false);refresh();
+  }catch(e){document.getElementById('re').textContent='Server connect হচ্ছে না'}
+}
+
+function logout(){localStorage.removeItem('fw_token');TOK='';USER=null;switchAuth('login');showAuth(true)}
+
+async function refresh(){
+  try{
+    if(!USER)USER=await api('GET','/auth/me');
+    if(USER.role==='admin'){
+      var r=await Promise.all([api('GET','/admin/overview'),api('GET','/global-foods')]);
+      ADM=Object.assign(ADM,r[0],{globalFoods:r[1]});
+    }else{
+      var reqs=[
+        api('GET','/inventory'),
+        api('GET','/foods'),
+        api('GET','/waste/analytics'),
+        api('GET','/consumptions?days=14'),
+        api('GET','/donations'),
+        api('GET','/expiry-alerts?days=3'),
+        api('GET','/members')
+      ];
+      if(USER.role==='restaurant'){reqs.push(api('GET','/suppliers'));reqs.push(api('GET','/purchases'))}
+      var res=await Promise.all(reqs);
+      S.items=res[0];S.foods=res[1];S.waste=res[2];S.used=res[3];S.don=res[4];S.alerts=res[5];S.members=res[6];
+      if(USER.role==='restaurant'){S.suppliers=res[7];S.purchases=res[8]}
+    }
+    showAuth(false);updateNotifications();draw();
+  }catch(e){}
+}
+
+function draw(){
+  if(!USER)return;
+  var menu=MENUS[USER.role]||MENUS.household;
+  if(!menu.some(m=>m[0]===tab))tab=menu[0][0];
+  document.getElementById('nav').innerHTML=menu.map(m=>'<button class="'+(m[0]===tab?'on':'')+'" onclick="go(\''+m[0]+'\')">'+m[1]+'</button>').join('');
+  var activeItem=menu.find(m=>m[0]===tab);
+  document.getElementById('page-title').textContent=activeItem?activeItem[1]:'Dashboard';
+  document.getElementById('sb-role-sub').textContent=ROLE_LABELS[USER.role]||USER.role;
+  document.getElementById('hdr-user').innerHTML=esc(USER.name)+' <span class="r-tag">'+(ROLE_LABELS[USER.role]||USER.role)+'</span>';
+  document.getElementById('v').innerHTML=USER.role==='admin'?V_ADMIN[tab]():V_USER[tab]();
+}
+
+/* ==================== ADMIN VIEWS ==================== */
+var V_ADMIN={
+  dash:function(){
+    var st=ADM.stats||{};
+    return '<div class="g5">'+
+      '<div class="c"><div class="k">'+(st.total_users||0)+'</div><div class="m">👥 Total Users</div></div>'+
+      '<div class="c"><div class="k">'+(st.total_households||0)+'</div><div class="m">🏠 Total Households</div></div>'+
+      '<div class="c"><div class="k">'+(st.total_restaurants||0)+'</div><div class="m">🍽️ Total Restaurants</div></div>'+
+      '<div class="c"><div class="k">'+(st.total_food_items||0)+'</div><div class="m">📦 Total Food Items</div></div>'+
+      '<div class="c"><div class="k" style="color:var(--rd)">'+money(st.total_food_waste)+'</div><div class="m">🗑️ Total Food Waste</div></div>'+
+    '</div>'+
+    '<div class="g2">'+
+      '<div class="c"><h3>🏠 Recent Households</h3>'+(ADM.households.slice(0,5).map(u=>'<div class="row"><span><b>'+esc(u.household_name||u.name)+'</b><br><span class="m">'+esc(u.email)+'</span></span><span class="t">'+u.active_items+' items</span></div>').join('')||'<div class="m">No households yet</div>')+'</div>'+
+      '<div class="c"><h3>🍽️ Recent Restaurants</h3>'+(ADM.restaurants.slice(0,5).map(u=>'<div class="row"><span><b>'+esc(u.restaurant_name||u.name)+'</b><br><span class="m">'+esc(u.email)+'</span></span><span class="t">'+u.active_items+' items</span></div>').join('')||'<div class="m">No restaurants yet</div>')+'</div>'+
+    '</div>';
+  },
+  users:function(){
+    return '<div class="c"><h3>➕ Add New User</h3><form class="grid" onsubmit="admAddUser(this);return false">'+
+      '<input name="name" placeholder="Full Name / Restaurant Name" required>'+
+      '<input name="email" type="email" placeholder="Email" required>'+
+      '<input name="password" type="password" placeholder="Password" required>'+
+      '<select name="role"><option value="household">Household Owner</option><option value="restaurant">Restaurant Manager</option><option value="admin">Admin</option></select>'+
+      '<button class="b">Create User</button></form></div>'+
+    '<div class="c"><h3>👥 All Registered Users</h3><div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
+      ADM.users.map(u=>'<tr><td><b>'+esc(u.name)+'</b></td><td>'+esc(u.email)+'</td><td><span class="r-tag">'+u.role+'</span></td>'+
+        '<td><span class="t '+(u.status==='active'?'':'r')+'">'+u.status+'</span></td>'+
+        '<td>'+(u.id===USER.id?'<span class="m">Current Admin (Protected)</span>':
+          '<button class="b o" onclick="admEditName('+u.id+',\''+esc(u.name)+'\')">Edit</button> '+
+          '<button class="b '+(u.status==='active'?'r':'')+'" onclick="admToggleStatus('+u.id+',\''+(u.status==='active'?'disabled':'active')+'\')">'+(u.status==='active'?'Disable':'Enable')+'</button>')+
+        '</td></tr>').join('')+
+    '</tbody></table></div></div>';
+  },
+  roles:function(){
+    return '<div class="c"><h3>🔑 Role Management</h3><div class="m" style="margin-bottom:10px">শুধু অনুমোদিত Role Assign করুন। নিরাপত্তার স্বার্থে নিজের Admin Role পরিবর্তন করা যাবে না।</div><div class="tbl-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Current Role</th><th>Assign New Role</th></tr></thead><tbody>'+
+      ADM.users.map(u=>'<tr><td><b>'+esc(u.name)+'</b></td><td>'+esc(u.email)+'</td><td><span class="r-tag">'+u.role+'</span></td><td>'+
+        (u.id===USER.id?'<span class="m">🔒 Self Admin Role Locked</span>':
+          '<select style="width:auto" onchange="admSetRole('+u.id+',this.value)">'+
+            '<option value="household" '+(u.role==='household'?'selected':'')+'>Household Owner</option>'+
+            '<option value="restaurant" '+(u.role==='restaurant'?'selected':'')+'>Restaurant Manager</option>'+
+            '<option value="admin" '+(u.role==='admin'?'selected':'')+'>Admin</option>'+
+          '</select>')+
+      '</td></tr>').join('')+
+    '</tbody></table></div></div>';
+  },
+  houses:function(){
+    return '<div class="c"><h3>🏠 Household Accounts</h3><div class="tbl-wrap"><table><thead><tr><th>Household Name</th><th>Owner</th><th>Email</th><th>Active Items</th><th>Total Waste</th><th>Status</th></tr></thead><tbody>'+
+      (ADM.households.map(h=>'<tr><td><b>'+esc(h.household_name)+'</b></td><td>'+esc(h.name)+'</td><td>'+esc(h.email)+'</td><td>'+h.active_items+'</td><td style="color:var(--rd)">'+money(h.waste_cost)+'</td><td><span class="t '+(h.status==='active'?'':'r')+'">'+h.status+'</span></td></tr>').join('')||'<tr><td colspan="6" class="m">No household accounts</td></tr>')+
+    '</tbody></table></div></div>';
+  },
+  rests:function(){
+    return '<div class="c"><h3>🍽️ Restaurant Accounts</h3><div class="tbl-wrap"><table><thead><tr><th>Restaurant Name</th><th>Manager</th><th>Email</th><th>Active Stock</th><th>Total Waste (BDT)</th><th>Status</th></tr></thead><tbody>'+
+      (ADM.restaurants.map(r=>'<tr><td><b>'+esc(r.restaurant_name)+'</b></td><td>'+esc(r.name)+'</td><td>'+esc(r.email)+'</td><td>'+r.active_items+'</td><td style="color:var(--rd)">'+money(r.waste_cost)+'</td><td><span class="t '+(r.status==='active'?'':'r')+'">'+r.status+'</span></td></tr>').join('')||'<tr><td colspan="6" class="m">No restaurant accounts</td></tr>')+
+    '</tbody></table></div></div>';
+  },
+  gdb:function(){
+    return '<div class="c"><h3>➕ Add / Update Common Food & Barcode</h3><form class="grid" onsubmit="admAddFood(this);return false">'+
+      '<input name="barcode" placeholder="Barcode (e.g. 8901234567890)">'+
+      '<input name="name" placeholder="Food Name" required>'+
+      '<input name="category" placeholder="Category (Dairy, Meat...)" value="General">'+
+      '<input name="unit" placeholder="Unit (kg, L, pcs)" value="pcs">'+
+      '<input name="default_min_stock" type="number" step="any" placeholder="Default Min Stock" value="1">'+
+      '<input name="default_price" type="number" step="any" placeholder="Avg Price ৳" value="0">'+
+      '<button class="b">Save to Database</button></form></div>'+
+    '<div class="c"><h3>🥗 Common Food & Barcode Master Database</h3><div class="tbl-wrap"><table><thead><tr><th>Barcode</th><th>Name</th><th>Category</th><th>Unit</th><th>Min Stock</th><th>Price</th><th>Action</th></tr></thead><tbody>'+
+      ADM.globalFoods.map(f=>'<tr><td><code>'+esc(f.barcode||'-')+'</code></td><td><b>'+esc(f.name)+'</b></td><td>'+esc(f.category)+'</td><td>'+esc(f.unit)+'</td><td>'+f.default_min_stock+'</td><td>'+money(f.default_price)+'</td><td><button class="b r" onclick="admDelFood('+f.id+')">✕</button></td></tr>').join('')+
+    '</tbody></table></div></div>';
+  },
+  reports:function(){
+    var st=ADM.stats||{};
+    return '<div class="g5">'+
+      '<div class="c"><div class="k">'+money(st.total_food_waste)+'</div><div class="m">System-Wide Waste Loss</div></div>'+
+      '<div class="c"><div class="k">'+(st.total_food_items||0)+'</div><div class="m">Active Stock Batches</div></div>'+
+      '<div class="c"><div class="k">'+(ADM.globalFoods.length||0)+'</div><div class="m">Verified Barcode Items</div></div>'+
+    '</div>'+
+    '<div class="c"><h3>📊 System-Wide Waste Breakdown (Restaurant vs Household)</h3><div class="tbl-wrap"><table><thead><tr><th>Account Type</th><th>Total Waste Entries</th><th>Total Waste Cost (BDT)</th></tr></thead><tbody>'+
+      (ADM.wasteByType.map(w=>'<tr><td style="text-transform:capitalize"><b>'+esc(w.owner_type)+'</b></td><td>'+w.entries+'</td><td style="color:var(--rd);font-weight:700">'+money(w.total_cost)+'</td></tr>').join('')||'<tr><td colspan="3" class="m">No waste data yet</td></tr>')+
+    '</tbody></table></div></div>';
+  }
+};
+
+function admAddUser(f){var d=new FormData(f);api('POST','/admin/users',{name:d.get('name'),email:d.get('email'),password:d.get('password'),role:d.get('role')}).then(()=>{f.reset();refresh()}).catch(()=>{})}
+function admSetRole(id,role){api('PUT','/admin/users/'+id,{role}).then(refresh).catch(refresh)}
+function admToggleStatus(id,status){api('PUT','/admin/users/'+id,{status}).then(refresh).catch(()=>{})}
+function admEditName(id,oldName){var n=prompt('নতুন নাম লিখুন:',oldName);if(n&&n.trim())api('PUT','/admin/users/'+id,{name:n.trim()}).then(refresh).catch(()=>{})}
+function admAddFood(f){var d=new FormData(f);api('POST','/global-foods',{barcode:d.get('barcode'),name:d.get('name'),category:d.get('category'),unit:d.get('unit'),default_min_stock:+d.get('default_min_stock'),default_price:+d.get('default_price')}).then(()=>{f.reset();refresh()}).catch(()=>{})}
+function admDelFood(id){if(confirm('Delete from Common Food Database?'))api('DELETE','/global-foods/'+id).then(refresh).catch(()=>{})}
+
+/* ==================== RESTAURANT & HOUSEHOLD VIEWS ==================== */
+function dailyAvg(name){
+  var s=0,c=today();c.setDate(c.getDate()-14);
+  S.used.forEach(u=>{if(u.n.toLowerCase()===name.toLowerCase()&&new Date(u.d)>=c)s+=u.q});
+  return s/14;
+}
+function isLow(i){
+  return S.items.filter(x=>x.food_id===i.food_id).reduce((s,x)=>s+x.qty,0)<=i.min;
+}
+
+var V_USER={
+  dash:function(){
+    var isRest=USER.role==='restaurant';
+    var ex=S.alerts.expired,so=S.alerts.expiring,lo=S.alerts.low;
+    var h='<div class="g5">'+
+      '<div class="c"><div class="k">'+S.items.length+'</div><div class="m">'+(isRest?'Total Stock Batches':'Total Food Items')+'</div></div>'+
+      '<div class="c"><div class="k" style="color:var(--rd)">'+ex.length+'</div><div class="m">Expired Items</div></div>'+
+      '<div class="c"><div class="k" style="color:var(--wr)">'+so.length+'</div><div class="m">Expiring Soon (≤3d)</div></div>'+
+      '<div class="c"><div class="k">'+lo.length+'</div><div class="m">Low Stock Items</div></div>'+
+      '<div class="c"><div class="k" style="color:var(--rd)">'+money(S.waste.monthly_cost)+'</div><div class="m">'+(isRest?'Monthly Waste Cost (BDT)':'Monthly Food Waste')+'</div></div>'+
+    '</div>';
+
+    if(!S.foods.length){
+      h+='<div class="c">আপনার ইনভেন্টরি এখন খালি। <b>'+(isRest?'Inventory / Stock':'My Inventory')+'</b> থেকে খাবার যোগ করুন অথবা <button class="b" onclick="seedDemo()">Load Demo Data</button></div>';
+    }
+
+    var locs={'Fridge':0,'Freezer':0,'Pantry / Shelf':0};
+    S.items.forEach(i=>{locs[i.storage_location]=(locs[i.storage_location]||0)+1});
+    var maxLoc=Math.max(1,locs['Fridge'],locs['Freezer'],locs['Pantry / Shelf']);
+    var months=S.waste.byMonth.slice(-5);
+    var maxM=Math.max(1,...months.map(m=>m.cost));
+
+    h+='<div class="g2">'+
+      '<div class="c"><h3>📊 '+(isRest?'Inventory Overview by Storage':'Storage Location Overview')+'</h3>'+
+        Object.keys(locs).map(k=>'<div class="row"><span>'+locBadge(k)+'</span><b>'+locs[k]+' batches</b></div><div class="bar-bg"><div class="bar" style="width:'+(locs[k]/maxLoc*100)+'%"></div></div>').join('')+
+      '</div>'+
+      '<div class="c"><h3>📉 Monthly Waste Analytics (BDT)</h3>'+
+        (months.length?'<div class="chart-cols">'+months.map(m=>'<div class="col-item"><span class="m">'+money(m.cost)+'</span><div class="col-bar rd" style="height:'+Math.max(8,m.cost/maxM*95)+'px"></div><span class="m">'+m.month.slice(5)+'</span></div>').join('')+'</div>':'<div class="m">এখনো কোনো waste রেকর্ড নেই 🎉</div>')+
+      '</div>'+
+    '</div>';
+
+    var upList=ex.concat(so).slice(0,5);
+    var rightPanel='';
+    if(isRest){
+      rightPanel='<div class="c"><h3>🧾 Recent Purchase History</h3>'+
+        (S.purchases.slice(0,5).map(p=>'<div class="row"><span><b>'+esc(p.food_name)+'</b> ('+p.qty+' '+esc(p.unit)+')'+(p.supplier_name?' · <span class="m">'+esc(p.supplier_name)+'</span>':'')+'</span><b>'+money(p.total_cost)+'</b></div>').join('')||'<div class="m">No purchases recorded</div>')+
+      '</div>';
+    }else{
+      var expNames=S.items.filter(i=>dl(i)>=0&&dl(i)<=5).map(i=>i.name.toLowerCase());
+      var sug=RECIPES.filter(r=>r[1].some(ing=>expNames.some(n=>n.includes(ing)))).slice(0,4);
+      rightPanel='<div class="c"><h3>🍳 Recipe Suggestions (Expiring Soon)</h3>'+
+        (sug.map(r=>'<div class="row"><b>'+r[0]+'</b><span class="m">'+r[1].join(', ')+'</span></div>').join('')||'<div class="m">মেয়াদ শেষ হতে চলা খাবারের জন্য এখানে রেসিপি দেখাবে।</div>')+
+      '</div>';
+    }
+
+    h+='<div class="g2">'+
+      '<div class="c"><h3>⏰ Upcoming Expiry List</h3>'+
+        (upList.map(i=>'<div class="row"><span><b>'+esc(i.name)+'</b> ('+i.qty+' '+esc(i.unit)+') '+locBadge(i.storage_location)+'</span><span>'+tag(i.exp)+' <button class="b" onclick="useItem('+i.id+')">Use</button></span></div>').join('')||'<div class="m">সব খাবার নিরাপদ আছে ✅</div>')+
+      '</div>'+
+      rightPanel+
+    '</div>';
+    return h;
+  },
+
+  inv:function(){
+    var isRest=USER.role==='restaurant';
+    var supSelect=isRest?'<select name="supplier_id"><option value="">-- Supplier (Optional) --</option>'+S.suppliers.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select>':'';
+    return '<div class="c"><h3>➕ Add Food to Inventory</h3>'+
+      '<form class="grid" id="inv-form" onsubmit="addFoodItem(this);return false">'+
+        '<input name="code" placeholder="Barcode (Optional)" onchange="lookupCode(this.value,this.form)">'+
+        '<input name="name" placeholder="Food Name *" required>'+
+        '<input name="qty" type="number" step="any" min="0.01" placeholder="Quantity *" required>'+
+        '<input name="unit" placeholder="Unit (kg, L, pcs)" value="pcs">'+
+        '<input name="min" type="number" step="any" placeholder="Min Stock Alert" value="1">'+
+        '<input name="price" type="number" step="any" placeholder="Unit Price (৳) *" required>'+
+        '<input name="exp" type="date" title="Expiry Date" required>'+
+        '<select name="storage_location" title="Storage Location">'+
+          '<option value="Fridge">❄️ Fridge</option>'+
+          '<option value="Freezer">🧊 Freezer</option>'+
+          '<option value="Pantry / Shelf" selected>🗄️ Pantry / Shelf</option>'+
+        '</select>'+
+        supSelect+
+        '<button class="b" style="padding:9px">Add to Stock</button>'+
+      '</form></div>'+
+    '<div class="c"><h3>📦 Current Inventory & Storage Locations</h3><div class="tbl-wrap"><table><thead><tr><th>Food</th><th>Qty</th><th>Storage Location</th><th>Expiry</th><th>Price/Unit</th><th>Actions</th></tr></thead><tbody>'+
+      (S.items.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(i=>'<tr>'+
+        '<td><b>'+esc(i.name)+'</b>'+(isLow(i)?' <span class="t w">Low</span>':'')+'</td>'+
+        '<td>'+i.qty+' '+esc(i.unit)+'</td>'+
+        '<td>'+locBadge(i.storage_location)+'</td>'+
+        '<td>'+tag(i.exp)+' <span class="m">('+i.exp+')</span></td>'+
+        '<td>'+money(i.price)+'</td>'+
+        '<td><button class="b" onclick="useItem('+i.id+')">Use</button> <button class="b w" onclick="wasteItem('+i.id+')">Waste</button> <button class="b o" onclick="editLoc('+i.id+',\''+esc(i.storage_location)+'\')">Move</button> <button class="b r" onclick="delBatch('+i.id+')">✕</button></td>'+
+      '</tr>').join('')||'<tr><td colspan="6" class="m">Inventory খালি</td></tr>')+
+    '</tbody></table></div></div>';
+  },
+
+  scan:function(){
+    return '<div class="c"><h3>📷 Barcode Scanner & Verified Lookup</h3>'+
+      '<div class="m" style="margin-bottom:10px">ক্যামেরা দিয়ে স্ক্যান করুন অথবা বারকোড লিখে সার্চ করুন—Common Food Database ও OpenFoodFacts API থেকে তথ্য যাচাই করে Inventory-তে সংরক্ষণ করা যাবে।</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+
+        '<button class="b" onclick="startCam()">📷 Open Camera Scanner</button>'+
+        '<input id="scan-code" style="max-width:240px" placeholder="Enter Barcode (e.g. 8901234567890)">'+
+        '<button class="b o" onclick="scanFetch()">🔍 Verify Barcode</button>'+
+      '</div>'+
+      '<video id="vid" style="display:none;max-width:400px;width:100%;border-radius:10px;margin-bottom:10px" playsinline></video>'+
+      '<div id="scan-res"></div>'+
+    '</div>';
+  },
+
+  alerts:function(){
+    var ex=S.alerts.expired,so=S.alerts.expiring,lo=S.alerts.low;
+    return '<div class="c"><h3>⛔ Expired Food ('+ex.length+')</h3>'+
+      (ex.map(i=>'<div class="row"><span><b>'+esc(i.name)+'</b> ('+i.qty+' '+esc(i.unit)+') '+locBadge(i.storage_location)+' · '+i.exp+'</span><button class="b r" onclick="wasteItem('+i.id+')">Record Waste</button></div>').join('')||'<div class="m">কোনো Expired খাবার নেই ✅</div>')+
+    '</div>'+
+    '<div class="c"><h3>⏰ Expiring Within 3 Days ('+so.length+')</h3>'+
+      (so.map(i=>'<div class="row"><span><b>'+esc(i.name)+'</b> ('+i.qty+' '+esc(i.unit)+') '+locBadge(i.storage_location)+' '+tag(i.exp)+'</span><span><button class="b" onclick="useItem('+i.id+')">Use</button> <button class="b o" onclick="donateItem('+i.id+')">Donate</button></span></div>').join('')||'<div class="m">আগামী ৩ দিনে কোনো খাবার expire হবে না ✅</div>')+
+    '</div>'+
+    '<div class="c"><h3>📉 Low Stock Alerts ('+lo.length+')</h3>'+
+      (lo.map(i=>'<div class="row"><span><b>'+esc(i.name)+'</b> · Current: '+i.qty+' '+esc(i.unit)+' (Min: '+i.min+')</span><button class="b" onclick="go(\'shop\')">View Shopping List</button></div>').join('')||'<div class="m">সব স্টক পর্যাপ্ত আছে ✅</div>')+
+    '</div>';
+  },
+
+  fefo:function(){
+    var list=S.items.slice().sort((a,b)=>a.exp.localeCompare(b.exp));
+    return '<div class="c"><h3>🧠 FEFO — First Expire, First Out</h3><div class="m" style="margin-bottom:10px">মেয়াদ শেষ হওয়ার তারিখ অনুযায়ী অগ্রাধিকার তালিকা—উপরের খাবারগুলো আগে ব্যবহার করুন।</div>'+
+      (list.map((i,idx)=>'<div class="row"><span><b>#'+(idx+1)+'</b> '+esc(i.name)+' ('+i.qty+' '+esc(i.unit)+') '+locBadge(i.storage_location)+' · Exp: <b>'+i.exp+'</b></span><span>'+tag(i.exp)+' '+(dl(i.exp)>=0?'<button class="b" onclick="useItem('+i.id+')">Use Now</button>':'<button class="b r" onclick="wasteItem('+i.id+')">Waste</button>')+'</span></div>').join('')||'<div class="m">No items in stock</div>')+
+    '</div>';
+  },
+
+  sup:function(){
+    return '<div class="c"><h3>➕ Add Supplier</h3><form class="grid" onsubmit="addSup(this);return false">'+
+      '<input name="name" placeholder="Supplier / Company Name *" required>'+
+      '<input name="phone" placeholder="Phone Number">'+
+      '<input name="category" placeholder="Category (Vegetables, Meat, Grocery)">'+
+      '<input name="address" placeholder="Address">'+
+      '<button class="b">Save Supplier</button></form></div>'+
+    '<div class="c"><h3>🚚 Supplier List</h3><div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Category</th><th>Phone</th><th>Address</th><th>Action</th></tr></thead><tbody>'+
+      (S.suppliers.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.category)+'</td><td>'+esc(s.phone)+'</td><td>'+esc(s.address)+'</td><td><button class="b r" onclick="delSup('+s.id+')">✕</button></td></tr>').join('')||'<tr><td colspan="5" class="m">No suppliers added yet</td></tr>')+
+    '</tbody></table></div></div>';
+  },
+
+  pur:function(){
+    return '<div class="c"><h3>🧾 Purchase Management & History</h3><div class="m" style="margin-bottom:10px">নতুন কেনাকাটা যোগ করতে <b>Inventory / Stock</b> মেনু থেকে Supplier সিলেক্ট করে এন্ট্রি দিন—তা স্বয়ংক্রিয়ভাবে এখানে ও স্টকে যুক্ত হবে।</div>'+
+      '<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Food Item</th><th>Supplier</th><th>Qty</th><th>Unit Price</th><th>Total Cost</th><th>Expiry</th></tr></thead><tbody>'+
+      (S.purchases.map(p=>'<tr><td>'+p.purchased_at+'</td><td><b>'+esc(p.food_name)+'</b></td><td>'+esc(p.supplier_name||'Direct Market')+'</td><td>'+p.qty+' '+esc(p.unit)+'</td><td>'+money(p.unit_price)+'</td><td><b>'+money(p.total_cost)+'</b></td><td>'+p.expiry_date+'</td></tr>').join('')||'<tr><td colspan="7" class="m">No purchase history yet</td></tr>')+
+    '</tbody></table></div></div>';
+  },
+
+  cons:function(){
+    return '<div class="c"><h3>🍳 Quick Consumption Entry</h3><form class="grid" onsubmit="quickConsume(this);return false">'+
+      '<select name="batch_id" required><option value="">-- Select Food Batch --</option>'+S.items.map(i=>'<option value="'+i.id+'">'+esc(i.name)+' ('+i.qty+' '+esc(i.unit)+' · '+i.storage_location+' · Exp '+i.exp+')</option>').join('')+'</select>'+
+      '<input name="qty" type="number" step="any" min="0.01" placeholder="Used Quantity *" required>'+
+      '<button class="b">Record Consumption</button></form></div>'+
+    '<div class="c"><h3>📋 Recent Consumption History</h3><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Food Item</th><th>Quantity Used</th></tr></thead><tbody>'+
+      (S.used.slice(0,30).map(u=>'<tr><td>'+u.d+'</td><td><b>'+esc(u.n)+'</b></td><td>'+u.q+' '+esc(u.u||'')+'</td></tr>').join('')||'<tr><td colspan="3" class="m">No consumption records yet</td></tr>')+
+    '</tbody></table></div></div>';
+  },
+
+  wst:function(){
+    return '<div class="c"><h3>🗑️ Record Food Waste</h3><form class="grid" onsubmit="quickWaste(this);return false">'+
+      '<select name="batch_id" required><option value="">-- Select Stock Batch --</option>'+S.items.map(i=>'<option value="'+i.id+'">'+esc(i.name)+' ('+i.qty+' '+esc(i.unit)+' · Exp '+i.exp+')</option>').join('')+'</select>'+
+      '<input name="qty" type="number" step="any" min="0.01" placeholder="Wasted Qty (Blank = Full)">'+
+      '<select name="reason"><option value="Expired">Expired</option><option value="Spoiled / Damaged">Spoiled / Damaged</option><option value="Overcooked / Leftover">Overcooked / Leftover</option></select>'+
+      '<button class="b r">Log Food Waste</button></form></div>'+
+    '<div class="c"><h3>📜 Waste Log</h3><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Food</th><th>Qty</th><th>Reason</th><th>Loss (BDT)</th></tr></thead><tbody>'+
+      (S.waste.entries.map(w=>'<tr><td>'+w.d+'</td><td><b>'+esc(w.n)+'</b></td><td>'+w.q+' '+esc(w.u||'')+'</td><td>'+esc(w.reason||'Expired')+'</td><td style="color:var(--rd);font-weight:700">'+money(w.c)+'</td></tr>').join('')||'<tr><td colspan="5" class="m">No waste recorded 🎉</td></tr>')+
+    '</tbody></table></div></div>';
+  },
+
+  ana:function(){
+    var w=S.waste,mx=w.byFood.length?w.byFood[0].cost:1;
+    return '<div class="g5">'+
+      '<div class="c"><div class="k" style="color:var(--rd)">'+money(w.total)+'</div><div class="m">Total Waste Loss (BDT)</div></div>'+
+      '<div class="c"><div class="k" style="color:var(--wr)">'+money(w.monthly_cost)+'</div><div class="m">This Month Waste</div></div>'+
+      '<div class="c"><div class="k">'+w.count+'</div><div class="m">Total Waste Incidents</div></div>'+
+    '</div>'+
+    '<div class="g2">'+
+      '<div class="c"><h3>📊 Loss by Food Item (BDT)</h3>'+
+        (w.byFood.map(f=>'<div class="row"><b>'+esc(f.name)+'</b><span style="color:var(--rd);font-weight:700">'+money(f.cost)+'</span></div><div class="bar-bg"><div class="bar rd" style="width:'+Math.max(4,f.cost/mx*100)+'%"></div></div>').join('')||'<div class="m">No data</div>')+
+      '</div>'+
+      '<div class="c"><h3>📅 Monthly Waste Trend</h3>'+
+        (w.byMonth.map(m=>'<div class="row"><span>'+m.month+'</span><b>'+money(m.cost)+'</b></div>').join('')||'<div class="m">No data</div>')+
+      '</div>'+
+    '</div>';
+  },
+
+  rec:function(){
+    var ex=S.items.filter(i=>dl(i)>=0&&dl(i)<=5),all=S.items.map(i=>i.name.toLowerCase());
+    var res=RECIPES.map(r=>{
+      var hit=r[1].filter(k=>ex.some(i=>i.name.toLowerCase().includes(k)));
+      var have=r[1].filter(k=>all.some(a=>a.includes(k)));
+      return {n:r[0],ing:r[1],hit,miss:r[1].filter(k=>!have.includes(k))};
+    }).filter(r=>r.hit.length).sort((a,b)=>b.hit.length-a.hit.length||a.miss.length-b.miss.length);
+
+    return '<div class="c"><h3>🍲 Expiry-Based Recipe Suggestions</h3><div class="m">আগামী ৫ দিনের মধ্যে expire হবে এমন খাবার: <b>'+(ex.map(i=>esc(i.name)).join(', ')||'নেই')+'</b></div></div>'+
+      (res.map(r=>'<div class="c"><b>'+r.n+'</b><div class="m">Use Soon: <span style="color:var(--ac);font-weight:700">'+r.hit.join(', ')+'</span></div><div class="m">All Ingredients: '+r.ing.join(', ')+'</div>'+(r.miss.length?'<div class="m" style="color:var(--wr)">Missing: '+r.miss.join(', ')+'</div>':'<span class="t">সব উপকরণ স্টকে আছে ✅</span>')+'</div>').join('')||'<div class="c m">এখন মেয়াদ শেষ হতে চলা খাবারের জন্য কোনো রেসিপি সাজেশন নেই।</div>');
+  },
+
+  pred:function(){
+    var rows=[];
+    S.foods.forEach(f=>{
+      var avg=dailyAvg(f.name);
+      if(avg<=0)return;
+      var cur=S.items.filter(x=>x.food_id===f.id).reduce((s,x)=>s+x.qty,0);
+      var need7=avg*7,daysLeft=cur/avg;
+      rows.push({f,avg,cur,need7,daysLeft});
+    });
+    return '<div class="c"><h3>📈 Stock Prediction (Next 7 Days)</h3><div class="m" style="margin-bottom:10px">গত ১৪ দিনের বাস্তব Consumption ডেটার ওপর ভিত্তি করে আগামী ৭ দিনের চাহিদার পূর্বাভাস।</div>'+
+      (rows.length?'<div class="tbl-wrap"><table><thead><tr><th>Food Item</th><th>Daily Avg Usage</th><th>Current Stock</th><th>7-Day Need</th><th>Status</th></tr></thead><tbody>'+
+        rows.map(r=>'<tr><td><b>'+esc(r.f.name)+'</b></td><td>'+r.avg.toFixed(2)+' '+esc(r.f.unit)+'/day</td><td>'+r.cur+' '+esc(r.f.unit)+'</td><td><b>'+r.need7.toFixed(1)+' '+esc(r.f.unit)+'</b></td><td>'+
+          (r.cur<r.need7?'<span class="t r">Order '+Math.ceil(r.need7-r.cur)+' '+esc(r.f.unit)+'</span>':'<span class="t">'+Math.floor(r.daysLeft)+' days left</span>')+
+        '</td></tr>').join('')+'</tbody></table></div>':
+      '<div class="m">পূর্বাভাসের জন্য পর্যাপ্ত Consumption ডেটা নেই। নিয়মিত <b>Use</b> বাটন দিয়ে ব্যবহারের হিসাব রেকর্ড করুন।</div>')+
+    '</div>';
+  },
+
+  don:function(){
+    var sur=S.items.filter(i=>dl(i)>=0&&(dl(i)<=3||i.qty>i.min*3));
+    return '<div class="c"><h3>♻️ Eligible for Donation (Expiring Soon / Surplus)</h3>'+
+      (sur.map(i=>'<div class="row"><span><b>'+esc(i.name)+'</b> ('+i.qty+' '+esc(i.unit)+') '+locBadge(i.storage_location)+' '+tag(i.exp)+'</span><button class="b" onclick="donateItem('+i.id+')">Donate Now</button></div>').join('')||'<div class="m">বর্তমানে ডোনেট করার মতো অতিরিক্ত বা মেয়াদোত্তীর্ণপ্রায় খাবার নেই।</div>')+
+    '</div>'+
+    '<div class="c"><h3>🤝 Donation History</h3><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Food</th><th>Qty</th><th>Organization</th><th>Saved Value</th></tr></thead><tbody>'+
+      (S.don.map(d=>'<tr><td>'+d.d+'</td><td><b>'+esc(d.n)+'</b></td><td>'+d.q+' '+esc(d.u)+'</td><td>'+esc(d.organization||'Community')+'</td><td><span class="t">'+money(d.c)+'</span></td></tr>').join('')||'<tr><td colspan="5" class="m">No donations recorded yet</td></tr>')+
+    '</tbody></table></div></div>';
+  },
+
+  shop:function(){
+    var list=[],tot=0;
+    S.foods.forEach(f=>{
+      var cur=S.items.filter(x=>x.food_id===f.id).reduce((s,x)=>s+x.qty,0);
+      var avg=dailyAvg(f.name),predNeed=Math.ceil(avg*7-cur);
+      var buy=0,reason='';
+      if(cur<=f.min_stock){buy=Math.max(Math.ceil(f.min_stock*2-cur),1);reason='Low Stock'}
+      if(predNeed>buy){buy=predNeed;reason='7-Day Prediction'}
+      if(buy>0)list.push({f,buy,reason,cost:buy*f.unit_price});
+    });
+    return '<div class="c"><h3>🛒 Smart Shopping List</h3><div class="m" style="margin-bottom:10px">Low Stock এবং ৭ দিনের Consumption Prediction অনুযায়ী স্বয়ংক্রিয় কেনাকাটার তালিকা।</div>'+
+      (list.map(x=>{
+        if(!CHK[x.f.id])tot+=x.cost;
+        return '<div class="row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" style="width:auto" '+(CHK[x.f.id]?'checked':'')+' onchange="CHK['+x.f.id+']=this.checked;saveChk();draw()"> <span style="'+(CHK[x.f.id]?'text-decoration:line-through;opacity:0.6':'')+'"><b>'+esc(x.f.name)+'</b> — '+x.buy+' '+esc(x.f.unit)+' <span class="t w">'+x.reason+'</span></span></label><b>'+money(x.cost)+'</b></div>';
+      }).join('')||'<div class="m">সব বাজার পর্যাপ্ত আছে—Shopping List খালি ✅</div>')+
+      (list.length?'<div class="row" style="margin-top:8px;padding-top:10px"><b>Estimated Remaining Cost</b><b style="font-size:17px;color:var(--ac)">'+money(tot)+'</b></div>':'')+
+    '</div>';
+  },
+
+  mem:function(){
+    var isRest=USER.role==='restaurant';
+    return '<div class="c"><h3>➕ Add '+(isRest?'Restaurant Staff':'Family Member')+'</h3>'+
+      '<form class="grid" onsubmit="addMember(this);return false">'+
+        '<input name="name" placeholder="'+(isRest?'Staff Full Name *':'Member Name *')+'" required>'+
+        '<input name="role_or_relation" placeholder="'+(isRest?'Role (e.g. Head Chef, Kitchen Helper) *':'Relation (e.g. Spouse, Son, Mother) *')+'" required>'+
+        '<input name="contact_or_note" placeholder="'+(isRest?'Phone / Shift (e.g. Morning Shift)':'Dietary Note / Preference')+'">'+
+        '<button class="b">Add '+(isRest?'Staff':'Member')+'</button>'+
+      '</form></div>'+
+    '<div class="c"><h3>'+(isRest?'👨‍🍳 Restaurant Staff Directory':'👨‍👩‍👧‍👦 Family Members List')+'</h3>'+
+      '<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>'+(isRest?'Designation / Role':'Relation')+'</th><th>'+(isRest?'Phone / Shift':'Note')+'</th><th>Action</th></tr></thead><tbody>'+
+      (S.members.map(m=>'<tr><td><b>'+esc(m.name)+'</b></td><td><span class="t">'+esc(m.role_or_relation)+'</span></td><td>'+esc(m.contact_or_note||'-')+'</td><td><button class="b r" onclick="delMember('+m.id+')">✕</button></td></tr>').join('')||'<tr><td colspan="4" class="m">তালিকা এখনো খালি</td></tr>')+
+    '</tbody></table></div></div>';
+  }
+};
+
+/* ==================== USER ACTIONS ==================== */
+async function addFoodItem(f){
+  var d=new FormData(f);
+  try{
+    var fd=await api('POST','/foods',{name:d.get('name').trim(),unit:d.get('unit')||'pcs',min_stock:+d.get('min')||1,unit_price:+d.get('price'),barcode:d.get('code')});
+    await api('POST','/purchases',{
+      food_id:fd.id,qty:+d.get('qty'),unit_price:+d.get('price'),expiry_date:d.get('exp'),
+      storage_location:d.get('storage_location'),supplier_id:d.get('supplier_id')||null
+    });
+    f.reset();refresh();
+  }catch(e){}
+}
+
+async function lookupCode(code,form){
+  if(!code.trim())return;
+  try{
+    var r=await api('GET','/barcode/'+encodeURIComponent(code.trim()));
+    if(r.found&&r.item){
+      form.name.value=r.item.name||'';
+      form.unit.value=r.item.unit||'pcs';
+      form.min.value=r.item.min_stock||1;
+      if(r.item.unit_price)form.price.value=r.item.unit_price;
+      var exp=today();exp.setDate(exp.getDate()+7);form.exp.value=ds(exp);
+      if(!form.qty.value)form.qty.value=1;
+    }
+  }catch(e){}
+}
+
+async function scanFetch(){
+  var code=document.getElementById('scan-code').value.trim();
+  if(!code)return;
+  var box=document.getElementById('scan-res');
+  box.innerHTML='<div class="m">Searching & verifying barcode...</div>';
+  try{
+    var r=await api('GET','/barcode/'+encodeURIComponent(code));
+    var it=r.found?r.item:{name:'',unit:'pcs',min_stock:1,unit_price:0,barcode:code};
+    var exp=today();exp.setDate(exp.getDate()+7);
+    box.innerHTML='<div style="background:#f7faf6;padding:12px;border-radius:10px;border:1px solid var(--bd)">'+
+      '<div style="margin-bottom:8px"><b>'+(r.found?'✅ Product Found ('+r.source+') — Verify & Save':'⚠️ নতুন Barcode — তথ্য যাচাই করে Save করুন')+'</b></div>'+
+      '<form class="grid" onsubmit="addFoodItem(this);return false">'+
+        '<input name="code" value="'+esc(code)+'" readonly>'+
+        '<input name="name" value="'+esc(it.name)+'" placeholder="Food Name *" required>'+
+        '<input name="qty" type="number" step="any" value="1" placeholder="Quantity *" required>'+
+        '<input name="unit" value="'+esc(it.unit||'pcs')+'" placeholder="Unit">'+
+        '<input name="min" type="number" step="any" value="'+(it.min_stock||1)+'" placeholder="Min Stock">'+
+        '<input name="price" type="number" step="any" value="'+(it.unit_price||'')+'" placeholder="Price ৳ *" required>'+
+        '<input name="exp" type="date" value="'+ds(exp)+'" required>'+
+        '<select name="storage_location"><option value="Fridge">❄️ Fridge</option><option value="Freezer">🧊 Freezer</option><option value="Pantry / Shelf" selected>🗄️ Pantry / Shelf</option></select>'+
+        '<button class="b">Verify & Add to Stock</button>'+
+      '</form></div>';
+  }catch(e){box.innerHTML=''}
+}
+
+async function startCam(){
+  if(!window.BarcodeDetector||!navigator.mediaDevices){alert('এই ব্রাউজারে ক্যামেরা বারকোড স্ক্যান সাপোর্ট নেই—নিচের বক্সে কোড লিখে Verify করুন।');return}
+  try{
+    var st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),v=document.getElementById('vid'),bd=new BarcodeDetector();
+    v.srcObject=st;v.style.display='block';await v.play();
+    var t=setInterval(async()=>{try{var r=await bd.detect(v);if(r.length){clearInterval(t);st.getTracks().forEach(x=>x.stop());v.style.display='none';document.getElementById('scan-code').value=r[0].rawValue;scanFetch()}}catch(e){}},400);
+  }catch(e){alert('Camera access পাওয়া যায়নি')}
+}
+
+function useItem(id){var i=S.items.find(x=>x.id===id);if(!i)return;var q=+prompt('কতটুকু ব্যবহার করলেন? ('+i.unit+')','1');if(q>0)api('POST','/consumptions',{batch_id:id,qty:q}).then(refresh).catch(()=>{})}
+function wasteItem(id){if(confirm('এই ব্যাচটি Waste হিসেবে রেকর্ড করবেন?'))api('POST','/waste',{batch_id:id}).then(refresh).catch(()=>{})}
+function donateItem(id){var org=prompt('কোন সংস্থা বা কমিউনিটিতে ডোনেট করছেন?','Local Food Bank');if(org!==null)api('POST','/donations',{batch_id:id,organization:org||'Local Community'}).then(refresh).catch(()=>{})}
+function editLoc(id,cur){var nxt=prompt('নতুন Storage Location লিখুন (Fridge / Freezer / Pantry / Shelf):',cur);if(nxt&&['Fridge','Freezer','Pantry / Shelf'].includes(nxt.trim()))api('PUT','/batches/'+id,{storage_location:nxt.trim()}).then(refresh).catch(()=>{});else if(nxt)alert('সঠিক নাম লিখুন: Fridge, Freezer, অথবা Pantry / Shelf')}
+function delBatch(id){if(confirm('এই স্টক ব্যাচটি ডিলিট করবেন?'))api('DELETE','/batches/'+id).then(refresh).catch(()=>{})}
+function quickConsume(f){var d=new FormData(f);api('POST','/consumptions',{batch_id:+d.get('batch_id'),qty:+d.get('qty')}).then(()=>{f.reset();refresh()}).catch(()=>{})}
+function quickWaste(f){var d=new FormData(f),q=d.get('qty');api('POST','/waste',{batch_id:+d.get('batch_id'),qty:q?+q:null,reason:d.get('reason')}).then(()=>{f.reset();refresh()}).catch(()=>{})}
+function addSup(f){var d=new FormData(f);api('POST','/suppliers',{name:d.get('name'),phone:d.get('phone'),category:d.get('category'),address:d.get('address')}).then(()=>{f.reset();refresh()}).catch(()=>{})}
+function delSup(id){if(confirm('Delete supplier?'))api('DELETE','/suppliers/'+id).then(refresh).catch(()=>{})}
+function addMember(f){var d=new FormData(f);api('POST','/members',{name:d.get('name'),role_or_relation:d.get('role_or_relation'),contact_or_note:d.get('contact_or_note')}).then(()=>{f.reset();refresh()}).catch(()=>{})}
+function delMember(id){if(confirm('Remove from list?'))api('DELETE','/members/'+id).then(refresh).catch(()=>{})}
+function seedDemo(){api('POST','/seed').then(refresh).catch(()=>{})}
+
+if(TOK)refresh();else showAuth(true);
+</script>
+</body></html>
