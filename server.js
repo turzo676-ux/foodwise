@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'foodwise-secret-key-2026';
-const ORDS_BASE = (process.env.APEX_ORDS_URL || 'https://oracleapex.com/ords/foorwise/foodwise').replace(/\/+$/, '');
+const ORDS_BASE = (process.env.APEX_ORDS_URL || 'https://oracleapex.com/ords/wksp_foorwise/foodwise').replace(/\/+$/, '');
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -19,26 +19,28 @@ function esc(val) {
   return `'${String(val).replace(/'/g, "''")}'`;
 }
 
-async function oracleQuery(sql) {
+async function callOracle(payload) {
   const res = await fetch(`${ORDS_BASE}/query`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ op: 'select', sql })
+    body: JSON.stringify(payload)
   });
-  const data = await res.json();
+  const text = await res.text();
+  if (!res.ok || text.trim().startsWith('<')) {
+    throw new Error(`Oracle ORDS Error (${res.status}) at ${ORDS_BASE}/query`);
+  }
+  const data = JSON.parse(text);
   if (data.err) throw new Error(data.err);
+  return data;
+}
+
+async function oracleQuery(sql) {
+  const data = await callOracle({ op: 'select', sql });
   return data.items || [];
 }
 
 async function oracleExec(sql) {
-  const res = await fetch(`${ORDS_BASE}/query`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ op: 'exec', sql })
-  });
-  const data = await res.json();
-  if (data.err) throw new Error(data.err);
-  return data;
+  return await callOracle({ op: 'exec', sql });
 }
 
 const todayStr = () => new Date().toISOString().split('T')[0];
@@ -434,26 +436,4 @@ app.get('/api/admin/overview', auth, adminOnly, async (req, res) => {
       }
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.patch('/api/admin/users/:id', auth, adminOnly, async (req, res) => {
-  try {
-    const { role, status } = req.body;
-    if (role) await oracleExec(`UPDATE fw_users SET role = ${esc(role)} WHERE id = ${esc(req.params.id)}`);
-    if (status) await oracleExec(`UPDATE fw_users SET status = ${esc(status)} WHERE id = ${esc(req.params.id)}`);
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
-app.listen(PORT, async () => {
-  console.log(`FoodWise running on port ${PORT} -> Oracle APEX (${ORDS_BASE})`);
-  await ensureSeeded();
-});
+    res.status(500).json({
