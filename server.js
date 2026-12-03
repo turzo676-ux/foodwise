@@ -29,6 +29,7 @@ async function ensureInit() {
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
+      plain_password TEXT,
       role TEXT NOT NULL DEFAULT 'household',
       status TEXT NOT NULL DEFAULT 'active',
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
@@ -116,6 +117,7 @@ async function ensureInit() {
       qty REAL NOT NULL,
       value REAL DEFAULT 0,
       organization TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
       donated_at TEXT
     )`,
     `CREATE TABLE IF NOT EXISTS fw_suppliers (
@@ -140,6 +142,10 @@ async function ensureInit() {
     await db.execute(sql);
   }
 
+  // Safe migrations for existing tables
+  try { await db.execute(`ALTER TABLE fw_users ADD COLUMN plain_password TEXT`); } catch {}
+  try { await db.execute(`ALTER TABLE fw_donations ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'`); } catch {}
+
   // Ensure default Admin exists (admin@foodwise.com / admin123)
   const adminCheck = await db.execute({
     sql: `SELECT id FROM fw_users WHERE LOWER(email) = ?`,
@@ -148,7 +154,7 @@ async function ensureInit() {
   if (adminCheck.rows.length === 0) {
     const hash = bcrypt.hashSync('admin123', 10);
     await db.execute({
-      sql: `INSERT INTO fw_users (name, email, password_hash, role, status) VALUES (?, ?, ?, 'admin', 'active')`,
+      sql: `INSERT INTO fw_users (name, email, password_hash, plain_password, role, status) VALUES (?, ?, ?, 'admin123', 'admin', 'active')`,
       args: ['System Admin', 'admin@foodwise.com', hash]
     });
   }
@@ -223,8 +229,8 @@ app.post('/api/auth/register', async (req, res) => {
 
     const hash = bcrypt.hashSync(password, 10);
     const insUser = await db.execute({
-      sql: `INSERT INTO fw_users (name, email, password_hash, role, status) VALUES (?, ?, ?, ?, 'active')`,
-      args: [name.trim(), cleanEmail, hash, userRole]
+      sql: `INSERT INTO fw_users (name, email, password_hash, plain_password, role, status) VALUES (?, ?, ?, ?, ?, 'active')`,
+      args: [name.trim(), cleanEmail, hash, password, userRole]
     });
     const userId = Number(insUser.lastInsertRowid);
 
@@ -276,6 +282,32 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    await ensureInit();
+    const { email, newPassword } = req.body;
+    if (!email || !newPassword || newPassword.trim().length < 4) {
+      return res.status(400).json({ error: 'Valid email and new password (min 4 chars) required' });
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    const userRes = await db.execute({ sql: `SELECT id, role FROM fw_users WHERE LOWER(email) = ?`, args: [cleanEmail] });
+    if (userRes.rows.length === 0) {
+      return res.status(404).json({ error: 'No account found with this email' });
+    }
+    if (userRes.rows[0].role === 'admin') {
+      return res.status(403).json({ error: 'System Admin password cannot be reset publicly' });
+    }
+    const hash = bcrypt.hashSync(newPassword.trim(), 10);
+    await db.execute({
+      sql: `UPDATE fw_users SET password_hash = ?, plain_password = ? WHERE id = ?`,
+      args: [hash, newPassword.trim(), userRes.rows[0].id]
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/auth/me', auth, async (req, res) => {
   try {
     await ensureInit();
@@ -311,7 +343,6 @@ app.get('/api/barcode/:code', auth, async (req, res) => {
     });
     if (fRes.rows.length > 0) return res.json({ found: true, source: 'inventory', item: fRes.rows[0] });
 
-    // Fallback: Lookup real product from OpenFoodFacts Global Barcode API
     try {
       const apiRes = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(code)}.json`);
       const apiData = await apiRes.json();
@@ -415,7 +446,6 @@ app.post('/api/inventory/add-stock', auth, async (req, res) => {
     const today = todayStr();
     let purchaseId = null;
 
-    // Only Restaurant records formal Supplier Purchases
     if (req.user.role === 'restaurant') {
       const insPurchase = await db.execute({
         sql: `INSERT INTO fw_purchases (inventory_id, food_id, supplier_id, qty, unit_price, total_cost, expiry_date, purchased_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -429,7 +459,6 @@ app.post('/api/inventory/add-stock', auth, async (req, res) => {
       args: [inventory.id, foodId, purchaseId, numQty, numPrice, today, expiry_date, location]
     });
 
-    // Save scanned barcode into global foods database for instant future scans
     if (barcode && barcode.trim()) {
       const bCheck = await db.execute({ sql: `SELECT id FROM fw_global_foods WHERE barcode = ?`, args: [barcode.trim()] });
       if (bCheck.rows.length === 0) {
@@ -529,7 +558,7 @@ app.post('/api/inventory/donate', auth, async (req, res) => {
     const { food_id, qty, organization, batch_id } = req.body;
     const { totalValue } = await deductFEFO(inventory.id, food_id, qty, batch_id);
     await db.execute({
-      sql: `INSERT INTO fw_donations (inventory_id, food_id, qty, value, organization, donated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+      sql: `INSERT INTO fw_donations (inventory_id, food_id, qty, value, organization, status, donated_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)`,
       args: [inventory.id, food_id, Number(qty), totalValue, organization || 'Community Food Bank', todayStr()]
     });
     res.json({ ok: true });
@@ -563,7 +592,6 @@ app.get('/api/reports', auth, async (req, res) => {
       args: [inventory.id]
     });
 
-    // Real Consumption-based 7-day Stock Prediction
     const foods = await db.execute({ sql: `SELECT * FROM fw_foods WHERE inventory_id = ?`, args: [inventory.id] });
     const batches = await db.execute({ sql: `SELECT food_id, SUM(qty) AS stock FROM fw_food_batches WHERE inventory_id = ? AND qty > 0 GROUP BY food_id`, args: [inventory.id] });
     const consSummary = await db.execute({
@@ -676,10 +704,52 @@ app.delete('/api/members/:id', auth, async (req, res) => {
   }
 });
 
-// --- Admin Management (Protected against self-demotion) ---
+// --- Admin Donation Approval Routes ---
+app.get('/api/admin/donations', auth, adminOnly, async (req, res) => {
+  try {
+    const list = await db.execute(`
+      SELECT d.*, f.name AS food_name, f.unit, u.name AS donor_name, u.role AS donor_role
+      FROM fw_donations d
+      JOIN fw_foods f ON f.id = d.food_id
+      JOIN fw_inventories i ON i.id = d.inventory_id
+      JOIN fw_users u ON u.id = i.user_id
+      ORDER BY CASE WHEN d.status = 'pending' THEN 0 ELSE 1 END, d.id DESC
+    `);
+    res.json(list.rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/admin/donations/:id', auth, adminOnly, async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!['approved', 'rejected'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
+
+    const dRes = await db.execute({ sql: `SELECT * FROM fw_donations WHERE id = ?`, args: [req.params.id] });
+    const don = dRes.rows[0];
+    if (!don) return res.status(404).json({ error: 'Donation not found' });
+
+    await db.execute({ sql: `UPDATE fw_donations SET status = ? WHERE id = ?`, args: [status, req.params.id] });
+
+    if (status === 'rejected' && don.status === 'pending') {
+      const unitPrice = Number(don.qty) > 0 ? Number(don.value) / Number(don.qty) : 0;
+      const restoreExp = new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0];
+      await db.execute({
+        sql: `INSERT INTO fw_food_batches (inventory_id, food_id, qty, unit_price, purchase_date, expiry_date, storage_location) VALUES (?, ?, ?, ?, ?, ?, 'Pantry / Shelf')`,
+        args: [don.inventory_id, don.food_id, don.qty, unitPrice, todayStr(), restoreExp]
+      });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Admin Management ---
 app.get('/api/admin/overview', auth, adminOnly, async (req, res) => {
   try {
-    const users = await db.execute(`SELECT id, name, email, role, status, created_at FROM fw_users ORDER BY id DESC`);
+    const users = await db.execute(`SELECT id, name, email, plain_password, role, status, created_at FROM fw_users ORDER BY id DESC`);
     const households = await db.execute(`
       SELECT h.id, h.household_name, h.address, u.name AS owner_name, u.email, u.status,
              COALESCE((SELECT COUNT(*) FROM fw_food_batches b JOIN fw_inventories i ON i.id = b.inventory_id WHERE i.user_id = u.id AND b.qty > 0), 0) AS active_batches
@@ -692,7 +762,7 @@ app.get('/api/admin/overview', auth, adminOnly, async (req, res) => {
       FROM fw_restaurants r JOIN fw_users u ON u.id = r.user_id ORDER BY r.id DESC
     `);
     const wasteStats = await db.execute(`SELECT COALESCE(SUM(cost), 0) AS total_loss, COALESCE(SUM(qty), 0) AS total_qty FROM fw_waste_records`);
-    const donationStats = await db.execute(`SELECT COALESCE(SUM(value), 0) AS total_value, COALESCE(SUM(qty), 0) AS total_qty FROM fw_donations`);
+    const donationStats = await db.execute(`SELECT COALESCE(SUM(value), 0) AS total_value, COALESCE(SUM(qty), 0) AS total_qty FROM fw_donations WHERE status = 'approved'`);
     const foodItemsCount = await db.execute(`SELECT COUNT(*) AS cnt FROM fw_foods`);
     const wasteByRole = await db.execute(`
       SELECT u.role, COALESCE(SUM(w.cost), 0) AS loss
@@ -729,8 +799,8 @@ app.post('/api/admin/users', auth, adminOnly, async (req, res) => {
     const userRole = ['admin', 'restaurant', 'household'].includes(role) ? role : 'household';
     const hash = bcrypt.hashSync(password, 10);
     const ins = await db.execute({
-      sql: `INSERT INTO fw_users (name, email, password_hash, role, status) VALUES (?, ?, ?, ?, 'active')`,
-      args: [name.trim(), cleanEmail, hash, userRole]
+      sql: `INSERT INTO fw_users (name, email, password_hash, plain_password, role, status) VALUES (?, ?, ?, ?, ?, 'active')`,
+      args: [name.trim(), cleanEmail, hash, password, userRole]
     });
     const uid = Number(ins.lastInsertRowid);
     if (userRole !== 'admin') {
@@ -753,13 +823,20 @@ app.patch('/api/admin/users/:id', auth, adminOnly, async (req, res) => {
     if (targetId === Number(req.user.id)) {
       return res.status(400).json({ error: 'System Admin cannot change own role or disable own account' });
     }
-    const { role, status, name } = req.body;
+    const { role, status, name, password } = req.body;
     if (name) await db.execute({ sql: `UPDATE fw_users SET name = ? WHERE id = ?`, args: [name.trim(), targetId] });
     if (role && ['admin', 'restaurant', 'household'].includes(role)) {
       await db.execute({ sql: `UPDATE fw_users SET role = ? WHERE id = ?`, args: [role, targetId] });
     }
     if (status && ['active', 'disabled'].includes(status)) {
       await db.execute({ sql: `UPDATE fw_users SET status = ? WHERE id = ?`, args: [status, targetId] });
+    }
+    if (password && password.trim().length >= 4) {
+      const hash = bcrypt.hashSync(password.trim(), 10);
+      await db.execute({
+        sql: `UPDATE fw_users SET password_hash = ?, plain_password = ? WHERE id = ?`,
+        args: [hash, password.trim(), targetId]
+      });
     }
     res.json({ ok: true });
   } catch (err) {
