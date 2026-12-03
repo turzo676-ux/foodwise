@@ -284,4 +284,1339 @@
 
 <script>
 const state = {
-  token: localStorage
+  token: localStorage.getItem('fw_token') || '',
+  user: null,
+  context: null,
+  activePage: 'dashboard',
+  inventory: { foods: [], batches: [] },
+  globalFoods: [],
+  reports: { purchases: [], consumptions: [], wastes: [], donations: [], predictions: [] },
+  suppliers: [],
+  members: [],
+  adminData: { users: [], households: [], restaurants: [], wasteByRole: [], stats: {} },
+  shoppingList: JSON.parse(localStorage.getItem('fw_shop_list') || '[]'),
+  charts: []
+};
+
+const MENUS = {
+  admin: [
+    { id: 'dashboard', icon: '📊', label: 'Dashboard' },
+    { id: 'users', icon: '👥', label: 'User Management' },
+    { id: 'roles', icon: '🔑', label: 'Role Management' },
+    { id: 'households', icon: '🏠', label: 'Household Management' },
+    { id: 'restaurants', icon: '🍽️', label: 'Restaurant Management' },
+    { id: 'food_db', icon: '🥗', label: 'Food Database' },
+    { id: 'sys_reports', icon: '📈', label: 'System Reports' }
+  ],
+  restaurant: [
+    { id: 'dashboard', icon: '📊', label: 'Dashboard' },
+    { id: 'inventory', icon: '📦', label: 'Inventory / Stock' },
+    { id: 'scanner', icon: '📷', label: 'Barcode Scanner' },
+    { id: 'expiry', icon: '⏰', label: 'Expiry Alerts' },
+    { id: 'fefo', icon: '🧠', label: 'FEFO' },
+    { id: 'suppliers', icon: '🚚', label: 'Supplier Management' },
+    { id: 'purchases', icon: '🧾', label: 'Purchase Management' },
+    { id: 'consumption', icon: '🍳', label: 'Consumption' },
+    { id: 'waste', icon: '🗑️', label: 'Waste Management' },
+    { id: 'waste_analytics', icon: '📉', label: 'Waste Analytics' },
+    { id: 'recipes', icon: '🍲', label: 'Recipe Suggestion' },
+    { id: 'prediction', icon: '📈', label: 'Stock Prediction' },
+    { id: 'donations', icon: '♻️', label: 'Donation Management' },
+    { id: 'shopping', icon: '🛒', label: 'Shopping List' },
+    { id: 'members', icon: '👨‍🍳', label: 'Staff Management' }
+  ],
+  household: [
+    { id: 'dashboard', icon: '📊', label: 'Dashboard' },
+    { id: 'inventory', icon: '📦', label: 'My Inventory' },
+    { id: 'scanner', icon: '📷', label: 'Barcode Scanner' },
+    { id: 'expiry', icon: '⏰', label: 'Expiry Alerts' },
+    { id: 'fefo', icon: '🧠', label: 'FEFO' },
+    { id: 'consumption', icon: '🍽️', label: 'Consumption' },
+    { id: 'waste', icon: '🗑️', label: 'Waste Management' },
+    { id: 'waste_analytics', icon: '📉', label: 'Waste Analytics' },
+    { id: 'recipes', icon: '🍳', label: 'Recipe Suggestion' },
+    { id: 'shopping', icon: '🛒', label: 'Shopping List' },
+    { id: 'prediction', icon: '📈', label: 'Stock Prediction' },
+    { id: 'donations', icon: '♻️', label: 'Donation Management' },
+    { id: 'members', icon: '👨‍👩‍👧‍👦', label: 'Family Management' }
+  ]
+};
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
+      ...(opts.headers || {})
+    }
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+function toggleAuth(showReg) {
+  document.getElementById('loginFormWrap').style.display = showReg ? 'none' : 'block';
+  document.getElementById('regFormWrap').style.display = showReg ? 'block' : 'none';
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById('loginErr');
+  errEl.textContent = '';
+  try {
+    const res = await api('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPass').value
+      })
+    });
+    state.token = res.token;
+    localStorage.setItem('fw_token', res.token);
+    await initApp();
+  } catch (err) {
+    errEl.textContent = err.message;
+  }
+});
+
+document.getElementById('regForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById('regErr');
+  errEl.textContent = '';
+  try {
+    const res = await api('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: document.getElementById('regName').value,
+        role: document.getElementById('regRole').value,
+        orgName: document.getElementById('regOrg').value,
+        email: document.getElementById('regEmail').value,
+        password: document.getElementById('regPass').value
+      })
+    });
+    state.token = res.token;
+    localStorage.setItem('fw_token', res.token);
+    await initApp();
+  } catch (err) {
+    errEl.textContent = err.message;
+  }
+});
+
+function logout() {
+  localStorage.removeItem('fw_token');
+  state.token = '';
+  state.user = null;
+  document.getElementById('appView').style.display = 'none';
+  document.getElementById('authView').style.display = 'flex';
+}
+
+async function initApp() {
+  if (!state.token) return;
+  try {
+    const me = await api('/api/auth/me');
+    state.user = me.user;
+    state.context = me;
+    document.getElementById('authView').style.display = 'none';
+    document.getElementById('appView').style.display = 'flex';
+
+    document.getElementById('sbUserName').textContent = state.user.name;
+    const roleNames = { admin: 'System Admin', restaurant: 'Restaurant Manager', household: 'Household Owner' };
+    document.getElementById('sbRoleBadge').textContent = roleNames[state.user.role] || state.user.role;
+    document.getElementById('topOrgName').textContent =
+      me.restaurant?.restaurant_name || me.household?.household_name || 'System Control Panel';
+
+    state.activePage = 'dashboard';
+    renderSidebar();
+    await loadAllData();
+    renderPage();
+  } catch {
+    logout();
+  }
+}
+
+async function loadAllData() {
+  state.globalFoods = await api('/api/global-foods');
+  if (state.user.role === 'admin') {
+    state.adminData = await api('/api/admin/overview');
+  } else {
+    state.inventory = await api('/api/inventory');
+    state.reports = await api('/api/reports');
+    state.members = await api('/api/members');
+    if (state.user.role === 'restaurant') {
+      state.suppliers = await api('/api/suppliers');
+    }
+  }
+}
+
+function renderSidebar() {
+  const nav = document.getElementById('sbNav');
+  const items = MENUS[state.user.role] || [];
+  nav.innerHTML = items.map(m => `
+    <div class="nav-item ${state.activePage === m.id ? 'active' : ''}" onclick="switchPage('${m.id}')">
+      <span>${m.icon}</span><span>${m.label}</span>
+    </div>
+  `).join('') + `
+    <div class="nav-item logout" onclick="logout()">
+      <span>🚪</span><span>Logout</span>
+    </div>
+  `;
+}
+
+function switchPage(pageId) {
+  state.activePage = pageId;
+  document.getElementById('sidebar').classList.remove('open');
+  renderSidebar();
+  renderPage();
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return 999;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const exp = new Date(dateStr); exp.setHours(0,0,0,0);
+  return Math.round((exp - today) / 86400000);
+}
+
+function storageBadge(loc) {
+  if (loc === 'Fridge') return `<span class="badge b-blue">❄️ Fridge</span>`;
+  if (loc === 'Freezer') return `<span class="badge b-purple">🧊 Freezer</span>`;
+  return `<span class="badge b-amber">🗄️ Pantry / Shelf</span>`;
+}
+
+function expiryBadge(dateStr) {
+  const d = daysUntil(dateStr);
+  if (d < 0) return `<span class="badge b-red">Expired (${Math.abs(d)}d ago)</span>`;
+  if (d <= 3) return `<span class="badge b-amber">Expiring in ${d}d</span>`;
+  return `<span class="badge b-green">${d}d left (${dateStr})</span>`;
+}
+
+function destroyCharts() {
+  state.charts.forEach(c => c.destroy());
+  state.charts = [];
+}
+
+function renderPage() {
+  destroyCharts();
+  const menuObj = (MENUS[state.user.role] || []).find(m => m.id === state.activePage);
+  document.getElementById('pageTitle').textContent = menuObj ? `${menuObj.icon} ${menuObj.label}` : 'Dashboard';
+  const el = document.getElementById('mainContent');
+
+  if (state.user.role === 'admin') return renderAdminPage(el);
+  return renderOperatorPage(el);
+}
+
+/* ================= ADMIN VIEWS ================= */
+function renderAdminPage(el) {
+  const { users, households, restaurants, wasteByRole, stats } = state.adminData;
+  const p = state.activePage;
+
+  if (p === 'dashboard') {
+    el.innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-val">${stats.totalUsers || 0}</div></div>
+        <div class="stat-card"><div class="stat-label">Total Households</div><div class="stat-val">${stats.totalHouseholds || 0}</div></div>
+        <div class="stat-card"><div class="stat-label">Total Restaurants</div><div class="stat-val">${stats.totalRestaurants || 0}</div></div>
+        <div class="stat-card"><div class="stat-label">Total Food Items</div><div class="stat-val">${stats.totalFoodItems || 0}</div></div>
+        <div class="stat-card"><div class="stat-label">Total Food Waste</div><div class="stat-val" style="color:var(--danger)">৳${Number(stats.wasteLoss || 0).toFixed(0)}</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>System Waste Distribution (BDT)</h3></div>
+          <canvas id="adminWasteChart" height="160"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Recent Registered Users</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Role</th><th>Status</th></tr></thead>
+              <tbody>
+                ${users.slice(0, 6).map(u => `
+                  <tr>
+                    <td><strong>${u.name}</strong><br/><small style="color:var(--muted)">${u.email}</small></td>
+                    <td><span class="badge b-blue">${u.role}</span></td>
+                    <td><span class="badge ${u.status === 'active' ? 'b-green' : 'b-red'}">${u.status}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+    const ctx = document.getElementById('adminWasteChart');
+    if (ctx) {
+      state.charts.push(new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: wasteByRole.length ? wasteByRole.map(w => w.role.toUpperCase()) : ['RESTAURANT', 'HOUSEHOLD'],
+          datasets: [{
+            label: 'Waste Loss (BDT)',
+            data: wasteByRole.length ? wasteByRole.map(w => Number(w.loss)) : [0, 0],
+            backgroundColor: ['#dc2626', '#f59e0b'],
+            borderRadius: 8
+          }]
+        }
+      }));
+    }
+  }
+
+  else if (p === 'users') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>Add New User</h3></div>
+        <form id="adminAddUserForm" class="form-grid">
+          <div><label>Name</label><input id="auName" required /></div>
+          <div><label>Email</label><input type="email" id="auEmail" required /></div>
+          <div><label>Password</label><input type="password" id="auPass" required /></div>
+          <div><label>Role</label>
+            <select id="auRole">
+              <option value="household">Household Owner</option>
+              <option value="restaurant">Restaurant Manager</option>
+              <option value="admin">System Admin</option>
+            </select>
+          </div>
+          <div><label>Organization / Home Name</label><input id="auOrg" placeholder="Optional" /></div>
+          <button class="btn btn-primary" type="submit">+ Create User</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>All System Users (${users.length})</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name & Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${users.map(u => {
+                const isSelf = Number(u.id) === Number(state.user.id);
+                return `
+                  <tr>
+                    <td><strong>${u.name}</strong> ${isSelf ? '<span class="badge b-green">You</span>' : ''}<br/><small>${u.email}</small></td>
+                    <td><span class="badge b-blue">${u.role}</span></td>
+                    <td><span class="badge ${u.status === 'active' ? 'b-green' : 'b-red'}">${u.status}</span></td>
+                    <td>
+                      ${isSelf ? '<small style="color:var(--muted)">Protected Admin</small>' : `
+                        <button class="btn btn-sm btn-info" onclick="openEditUserModal(${u.id}, '${u.name.replace(/'/g, '')}')">Edit</button>
+                        <button class="btn btn-sm ${u.status === 'active' ? 'btn-danger' : 'btn-soft'}"
+                          onclick="toggleUserStatus(${u.id}, '${u.status === 'active' ? 'disabled' : 'active'}')">
+                          ${u.status === 'active' ? 'Disable' : 'Enable'}
+                        </button>
+                      `}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('adminAddUserForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/admin/users', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: document.getElementById('auName').value,
+          email: document.getElementById('auEmail').value,
+          password: document.getElementById('auPass').value,
+          role: document.getElementById('auRole').value,
+          orgName: document.getElementById('auOrg').value
+        })
+      });
+      await loadAllData(); renderPage();
+    };
+  }
+
+  else if (p === 'roles') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>Role Assignment & Access Control</h3></div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">System Admin cannot modify their own Admin role for security protection.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>User</th><th>Email</th><th>Current Role</th><th>Assign New Role</th></tr></thead>
+            <tbody>
+              ${users.map(u => {
+                const isSelf = Number(u.id) === Number(state.user.id);
+                return `
+                  <tr>
+                    <td><strong>${u.name}</strong></td>
+                    <td>${u.email}</td>
+                    <td><span class="badge b-purple">${u.role}</span></td>
+                    <td>
+                      ${isSelf ? '<span class="badge b-gray">Own Role Locked</span>' : `
+                        <select style="max-width:200px;" onchange="changeUserRole(${u.id}, this.value)">
+                          <option value="household" ${u.role === 'household' ? 'selected' : ''}>Household Owner</option>
+                          <option value="restaurant" ${u.role === 'restaurant' ? 'selected' : ''}>Restaurant Manager</option>
+                          <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>System Admin</option>
+                        </select>
+                      `}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  else if (p === 'households') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>Registered Households (${households.length})</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Household Name</th><th>Owner</th><th>Email</th><th>Active Stock Batches</th><th>Status</th></tr></thead>
+            <tbody>
+              ${households.map(h => `
+                <tr>
+                  <td><strong>${h.household_name}</strong></td>
+                  <td>${h.owner_name}</td>
+                  <td>${h.email}</td>
+                  <td><span class="badge b-green">${h.active_batches} batches</span></td>
+                  <td><span class="badge ${h.status === 'active' ? 'b-green' : 'b-red'}">${h.status}</span></td>
+                </tr>
+              `).join('') || '<tr><td colspan="5">No households registered yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  else if (p === 'restaurants') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>Registered Restaurants (${restaurants.length})</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Restaurant Name</th><th>Manager</th><th>Email</th><th>Active Batches</th><th>Total Waste Loss</th></tr></thead>
+            <tbody>
+              ${restaurants.map(r => `
+                <tr>
+                  <td><strong>${r.restaurant_name}</strong></td>
+                  <td>${r.manager_name}</td>
+                  <td>${r.email}</td>
+                  <td><span class="badge b-blue">${r.active_batches} batches</span></td>
+                  <td style="color:var(--danger);font-weight:700;">৳${Number(r.waste_loss || 0).toFixed(0)}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="5">No restaurants registered yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  else if (p === 'food_db') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>Add Master Food & Barcode</h3></div>
+        <form id="globalFoodForm" class="form-grid">
+          <div><label>Food Name</label><input id="gfName" required /></div>
+          <div><label>Category</label>
+            <select id="gfCat">
+              <option>Grains</option><option>Dairy</option><option>Vegetables</option>
+              <option>Meat & Poultry</option><option>Oils & Spices</option><option>Beverages</option>
+            </select>
+          </div>
+          <div><label>Unit</label><select id="gfUnit"><option>kg</option><option>L</option><option>pcs</option><option>g</option></select></div>
+          <div><label>Default Min Stock</label><input type="number" step="0.1" id="gfMin" value="2" /></div>
+          <div><label>Default Price (BDT)</label><input type="number" step="0.1" id="gfPrice" value="100" /></div>
+          <div><label>Barcode</label><input id="gfCode" placeholder="e.g. 8901009" /></div>
+          <button class="btn btn-primary" type="submit">+ Add to Catalog</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Common Food & Barcode Database (${state.globalFoods.length})</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Category</th><th>Unit</th><th>Min Stock</th><th>Default Price</th><th>Barcode</th><th>Action</th></tr></thead>
+            <tbody>
+              ${state.globalFoods.map(g => `
+                <tr>
+                  <td><strong>${g.name}</strong></td>
+                  <td>${g.category}</td>
+                  <td>${g.unit}</td>
+                  <td>${g.default_min_stock}</td>
+                  <td>৳${g.default_price}</td>
+                  <td><code>${g.barcode || '-'}</code></td>
+                  <td><button class="btn btn-sm btn-danger" onclick="deleteGlobalFood(${g.id})">Delete</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('globalFoodForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/global-foods', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: document.getElementById('gfName').value,
+          category: document.getElementById('gfCat').value,
+          unit: document.getElementById('gfUnit').value,
+          default_min_stock: document.getElementById('gfMin').value,
+          default_price: document.getElementById('gfPrice').value,
+          barcode: document.getElementById('gfCode').value
+        })
+      });
+      await loadAllData(); renderPage();
+    };
+  }
+
+  else if (p === 'sys_reports') {
+    el.innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">System Waste Cost</div><div class="stat-val" style="color:var(--danger)">৳${Number(stats.wasteLoss || 0).toFixed(0)}</div></div>
+        <div class="stat-card"><div class="stat-label">Total Donation Value</div><div class="stat-val" style="color:var(--primary)">৳${Number(stats.donationValue || 0).toFixed(0)}</div></div>
+        <div class="stat-card"><div class="stat-label">Tracked Foods</div><div class="stat-val">${stats.totalFoodItems || 0}</div></div>
+        <div class="stat-card"><div class="stat-label">Active Restaurants</div><div class="stat-val">${stats.totalRestaurants || 0}</div></div>
+        <div class="stat-card"><div class="stat-label">Active Households</div><div class="stat-val">${stats.totalHouseholds || 0}</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>System-Wide Summary Report</h3></div>
+        <p style="font-size:14px;line-height:1.7;color:#334155;">
+          FoodWise currently manages <strong>${stats.totalUsers}</strong> registered accounts across
+          <strong>${stats.totalRestaurants}</strong> restaurants and <strong>${stats.totalHouseholds}</strong> households.
+          Total food saved through community donations equals <strong>৳${Number(stats.donationValue || 0).toFixed(2)}</strong>,
+          while recorded food waste loss stands at <strong>৳${Number(stats.wasteLoss || 0).toFixed(2)}</strong>.
+        </p>
+      </div>
+    `;
+  }
+}
+
+async function toggleUserStatus(id, status) {
+  await api(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+  await loadAllData(); renderPage();
+}
+
+async function changeUserRole(id, role) {
+  await api(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify({ role }) });
+  await loadAllData(); renderPage();
+}
+
+function openEditUserModal(id, currentName) {
+  openModal('Edit User Name', `
+    <div class="form-group"><label>Full Name</label><input id="editUName" value="${currentName}" /></div>
+    <button class="btn btn-primary btn-block" onclick="saveEditUser(${id})">Save Changes</button>
+  `);
+}
+
+async function saveEditUser(id) {
+  const name = document.getElementById('editUName').value;
+  await api(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) });
+  closeModal(); await loadAllData(); renderPage();
+}
+
+async function deleteGlobalFood(id) {
+  await api(`/api/global-foods/${id}`, { method: 'DELETE' });
+  await loadAllData(); renderPage();
+}
+
+/* ================= RESTAURANT & HOUSEHOLD VIEWS ================= */
+function renderOperatorPage(el) {
+  const isRest = state.user.role === 'restaurant';
+  const { foods, batches } = state.inventory;
+  const { purchases, consumptions, wastes, donations, predictions } = state.reports;
+  const p = state.activePage;
+
+  const expiredBatches = batches.filter(b => daysUntil(b.expiry_date) < 0);
+  const expiringSoonBatches = batches.filter(b => { const d = daysUntil(b.expiry_date); return d >= 0 && d <= 3; });
+  const lowStockFoods = foods.filter(f => {
+    const total = batches.filter(b => Number(b.food_id) === Number(f.id)).reduce((s, b) => s + Number(b.qty), 0);
+    return total <= Number(f.min_stock || 1);
+  });
+  const totalWasteCost = wastes.reduce((s, w) => s + Number(w.cost || 0), 0);
+
+  if (p === 'dashboard') {
+    el.innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">${isRest ? 'Total Stock Batches' : 'Total Food Items'}</div><div class="stat-val">${isRest ? batches.length : foods.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Expired Items</div><div class="stat-val" style="color:var(--danger)">${expiredBatches.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Expiring Soon (≤3d)</div><div class="stat-val" style="color:var(--warn)">${expiringSoonBatches.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Low Stock Items</div><div class="stat-val" style="color:var(--info)">${lowStockFoods.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Monthly Waste Cost</div><div class="stat-val" style="color:var(--danger)">৳${totalWasteCost.toFixed(0)}</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Storage Location Breakdown</h3></div>
+          <canvas id="storageChart" height="160"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Waste Cost by Item (BDT)</h3></div>
+          <canvas id="wasteChart" height="160"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>⏰ Upcoming Expiry List (FEFO)</h3><button class="btn btn-sm btn-soft" onclick="switchPage('fefo')">View All</button></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Food</th><th>Qty</th><th>Storage</th><th>Expiry</th></tr></thead>
+              <tbody>
+                ${batches.slice(0, 5).map(b => `
+                  <tr>
+                    <td><strong>${b.food_name}</strong></td>
+                    <td>${b.qty} ${b.unit}</td>
+                    <td>${storageBadge(b.storage_location)}</td>
+                    <td>${expiryBadge(b.expiry_date)}</td>
+                  </tr>
+                `).join('') || '<tr><td colspan="4">No active stock batches.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>${isRest ? '🧾 Recent Purchase History' : '🛒 Smart Shopping Preview'}</h3></div>
+          ${isRest ? `
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Item</th><th>Qty</th><th>Cost</th><th>Date</th></tr></thead>
+                <tbody>
+                  ${purchases.slice(0, 5).map(x => `
+                    <tr><td><strong>${x.food_name}</strong></td><td>${x.qty} ${x.unit}</td><td>৳${x.total_cost}</td><td>${x.purchased_at}</td></tr>
+                  `).join('') || '<tr><td colspan="4">No purchases recorded yet.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          ` : `
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Low Stock / Needed Item</th><th>Current</th><th>Min</th></tr></thead>
+                <tbody>
+                  ${lowStockFoods.slice(0, 5).map(f => {
+                    const cur = batches.filter(b => Number(b.food_id) === Number(f.id)).reduce((s, b) => s + Number(b.qty), 0);
+                    return `<tr><td><strong>${f.name}</strong></td><td>${cur} ${f.unit}</td><td>${f.min_stock} ${f.unit}</td></tr>`;
+                  }).join('') || '<tr><td colspan="3">All items are well-stocked!</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+
+    const locCounts = { Fridge: 0, Freezer: 0, 'Pantry / Shelf': 0 };
+    batches.forEach(b => { locCounts[b.storage_location] = (locCounts[b.storage_location] || 0) + 1; });
+    const sCtx = document.getElementById('storageChart');
+    if (sCtx) {
+      state.charts.push(new Chart(sCtx, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(locCounts),
+          datasets: [{ data: Object.values(locCounts), backgroundColor: ['#2563eb', '#7c3aed', '#f59e0b'] }]
+        }
+      }));
+    }
+
+    const wMap = {};
+    wastes.forEach(w => { wMap[w.food_name] = (wMap[w.food_name] || 0) + Number(w.cost || 0); });
+    const wCtx = document.getElementById('wasteChart');
+    if (wCtx) {
+      state.charts.push(new Chart(wCtx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(wMap).length ? Object.keys(wMap) : ['No Waste'],
+          datasets: [{ label: 'Loss (BDT)', data: Object.values(wMap).length ? Object.values(wMap) : [0], backgroundColor: '#dc2626', borderRadius: 6 }]
+        }
+      }));
+    }
+  }
+
+  else if (p === 'inventory') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>Add Food Batch & Storage Location</h3></div>
+        <form id="addStockForm" class="form-grid">
+          <div>
+            <label>Food Name</label>
+            <input id="stName" list="globalFoodList" placeholder="Select or type food" required onchange="autoFillGlobalFood(this.value)" />
+            <datalist id="globalFoodList">${state.globalFoods.map(g => `<option value="${g.name}">`).join('')}</datalist>
+          </div>
+          <div><label>Category</label>
+            <select id="stCat"><option>Grains</option><option>Dairy</option><option>Vegetables</option><option>Meat & Poultry</option><option>Oils & Spices</option><option>General</option></select>
+          </div>
+          <div><label>Quantity</label><input type="number" step="0.01" id="stQty" required /></div>
+          <div><label>Unit</label><select id="stUnit"><option>kg</option><option>L</option><option>pcs</option><option>g</option></select></div>
+          <div><label>Unit Price (BDT)</label><input type="number" step="0.01" id="stPrice" value="0" /></div>
+          <div><label>Expiry Date</label><input type="date" id="stExp" required /></div>
+          <div>
+            <label>Storage Location</label>
+            <select id="stLoc">
+              <option value="Fridge">❄️ Fridge</option>
+              <option value="Freezer">🧊 Freezer</option>
+              <option value="Pantry / Shelf" selected>🗄️ Pantry / Shelf</option>
+            </select>
+          </div>
+          <div><label>Min Stock Alert</label><input type="number" step="0.1" id="stMin" value="1" /></div>
+          ${isRest ? `
+            <div><label>Supplier (Optional)</label>
+              <select id="stSup"><option value="">-- Direct Purchase --</option>${state.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</select>
+            </div>
+          ` : ''}
+          <button type="submit" class="btn btn-primary">+ Add Stock</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Active Food Batches (${batches.length})</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Food Item</th><th>Category</th><th>Qty</th><th>Storage Location</th><th>Expiry Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${batches.map(b => `
+                <tr>
+                  <td><strong>${b.food_name}</strong></td>
+                  <td>${b.category}</td>
+                  <td>${b.qty} ${b.unit}</td>
+                  <td>${storageBadge(b.storage_location)}</td>
+                  <td>${expiryBadge(b.expiry_date)}</td>
+                  <td style="display:flex;gap:5px;flex-wrap:wrap;">
+                    <button class="btn btn-sm btn-soft" onclick="openBatchAction('consume', ${b.food_id}, ${b.id}, '${b.food_name}', ${b.qty})">Use</button>
+                    <button class="btn btn-sm btn-warn" onclick="openBatchAction('waste', ${b.food_id}, ${b.id}, '${b.food_name}', ${b.qty})">Waste</button>
+                    <button class="btn btn-sm btn-info" onclick="openBatchAction('donate', ${b.food_id}, ${b.id}, '${b.food_name}', ${b.qty})">Donate</button>
+                    <button class="btn btn-sm" style="background:#e2e8f0" onclick="openEditBatchModal(${b.id}, ${b.qty}, '${b.expiry_date}', '${b.storage_location}')">Edit</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteBatch(${b.id})">Del</button>
+                  </td>
+                </tr>
+              `).join('') || '<tr><td colspan="6">No stock batches yet. Add your first food item above!</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('addStockForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/inventory/add-stock', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: document.getElementById('stName').value,
+          category: document.getElementById('stCat').value,
+          qty: document.getElementById('stQty').value,
+          unit: document.getElementById('stUnit').value,
+          unit_price: document.getElementById('stPrice').value,
+          expiry_date: document.getElementById('stExp').value,
+          storage_location: document.getElementById('stLoc').value,
+          min_stock: document.getElementById('stMin').value,
+          supplier_id: isRest ? document.getElementById('stSup').value : null
+        })
+      });
+      await loadAllData(); renderPage();
+    };
+  }
+
+  else if (p === 'scanner') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>📷 Barcode Scanner & Quick Stock Entry</h3></div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Scan with device camera or enter a barcode (try: <code>8901001</code> to <code>8901008</code>).</p>
+        <div style="display:flex;gap:10px;max-width:520px;flex-wrap:wrap;">
+          <input id="scanCodeInput" placeholder="Enter or scan barcode..." style="flex:1;" />
+          <button class="btn btn-primary" onclick="lookupBarcode()">Lookup Barcode</button>
+          <button class="btn btn-info" onclick="startCameraScan()">Start Camera</button>
+        </div>
+        <div id="scannerBox"><video id="scanVideo" autoplay playsinline></video></div>
+        <div id="scanResult" style="margin-top:18px;"></div>
+      </div>
+    `;
+  }
+
+  else if (p === 'expiry') {
+    el.innerHTML = `
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3 style="color:var(--danger)">🚨 Expired Items (${expiredBatches.length})</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Food</th><th>Qty</th><th>Storage</th><th>Action</th></tr></thead>
+              <tbody>
+                ${expiredBatches.map(b => `
+                  <tr>
+                    <td><strong>${b.food_name}</strong><br/><small>${b.expiry_date}</small></td>
+                    <td>${b.qty} ${b.unit}</td>
+                    <td>${storageBadge(b.storage_location)}</td>
+                    <td><button class="btn btn-sm btn-danger" onclick="openBatchAction('waste', ${b.food_id}, ${b.id}, '${b.food_name}', ${b.qty})">Log Waste</button></td>
+                  </tr>
+                `).join('') || '<tr><td colspan="4">No expired items!</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3 style="color:var(--warn)">⚠️ Expiring Within 3 Days (${expiringSoonBatches.length})</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Food</th><th>Qty</th><th>Expiry</th><th>Action</th></tr></thead>
+              <tbody>
+                ${expiringSoonBatches.map(b => `
+                  <tr>
+                    <td><strong>${b.food_name}</strong></td>
+                    <td>${b.qty} ${b.unit}</td>
+                    <td>${expiryBadge(b.expiry_date)}</td>
+                    <td>
+                      <button class="btn btn-sm btn-soft" onclick="openBatchAction('consume', ${b.food_id}, ${b.id}, '${b.food_name}', ${b.qty})">Use Now</button>
+                      <button class="btn btn-sm btn-info" onclick="openBatchAction('donate', ${b.food_id}, ${b.id}, '${b.food_name}', ${b.qty})">Donate</button>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="4">Nothing expiring in the next 3 days.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  else if (p === 'fefo') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>🧠 FEFO Queue (First-Expired, First-Out Priority)</h3></div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Batches are strictly sorted by earliest expiration date so you consume oldest stock first.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Priority</th><th>Food Item</th><th>Remaining Qty</th><th>Storage</th><th>Expiry</th><th>Quick Action</th></tr></thead>
+            <tbody>
+              ${batches.map((b, idx) => `
+                <tr>
+                  <td><span class="badge ${idx === 0 ? 'b-red' : 'b-gray'}">#${idx + 1}</span></td>
+                  <td><strong>${b.food_name}</strong></td>
+                  <td>${b.qty} ${b.unit}</td>
+                  <td>${storageBadge(b.storage_location)}</td>
+                  <td>${expiryBadge(b.expiry_date)}</td>
+                  <td><button class="btn btn-sm btn-primary" onclick="openBatchAction('consume', ${b.food_id}, ${b.id}, '${b.food_name}', ${b.qty})">Use Now</button></td>
+                </tr>
+              `).join('') || '<tr><td colspan="6">No active batches in queue.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  else if (p === 'suppliers' && isRest) {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>Add Food Supplier</h3></div>
+        <form id="supForm" class="form-grid">
+          <div><label>Supplier Name</label><input id="supName" required /></div>
+          <div><label>Phone</label><input id="supPhone" required /></div>
+          <div><label>Category</label><input id="supCat" placeholder="e.g., Fresh Produce, Meat" /></div>
+          <div><label>Address</label><input id="supAddr" /></div>
+          <button type="submit" class="btn btn-primary">+ Save Supplier</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Supplier Directory (${state.suppliers.length})</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Phone</th><th>Category</th><th>Address</th><th>Action</th></tr></thead>
+            <tbody>
+              ${state.suppliers.map(s => `
+                <tr>
+                  <td><strong>${s.name}</strong></td><td>${s.phone}</td><td>${s.category}</td><td>${s.address || '-'}</td>
+                  <td><button class="btn btn-sm btn-danger" onclick="deleteSupplier(${s.id})">Remove</button></td>
+                </tr>
+              `).join('') || '<tr><td colspan="5">No suppliers added yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('supForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/suppliers', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: document.getElementById('supName').value,
+          phone: document.getElementById('supPhone').value,
+          category: document.getElementById('supCat').value,
+          address: document.getElementById('supAddr').value
+        })
+      });
+      await loadAllData(); renderPage();
+    };
+  }
+
+  else if (p === 'purchases' && isRest) {
+    const totalSpent = purchases.reduce((s, x) => s + Number(x.total_cost || 0), 0);
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>🧾 Supplier Purchase Records</h3><span class="badge b-blue">Total Spent: ৳${totalSpent.toFixed(0)}</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Food Item</th><th>Supplier</th><th>Qty</th><th>Unit Price</th><th>Total Cost</th></tr></thead>
+            <tbody>
+              ${purchases.map(x => `
+                <tr>
+                  <td>${x.purchased_at}</td>
+                  <td><strong>${x.food_name}</strong></td>
+                  <td>${x.supplier_name || 'Direct Market'}</td>
+                  <td>${x.qty} ${x.unit}</td>
+                  <td>৳${x.unit_price}</td>
+                  <td><strong>৳${x.total_cost}</strong></td>
+                </tr>
+              `).join('') || '<tr><td colspan="6">No purchases recorded yet. Add stock in Inventory to record purchases.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  else if (p === 'consumption') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>Record Food Consumption (Auto-FEFO Deduction)</h3></div>
+        <form id="consForm" class="form-grid">
+          <div><label>Select Food</label>
+            <select id="consFood" required>${foods.map(f => `<option value="${f.id}">${f.name} (${f.unit})</option>`).join('')}</select>
+          </div>
+          <div><label>Quantity Used</label><input type="number" step="0.01" id="consQty" required /></div>
+          <button type="submit" class="btn btn-primary">Record Usage</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Consumption History (${consumptions.length})</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Food Item</th><th>Quantity Consumed</th></tr></thead>
+            <tbody>
+              ${consumptions.map(c => `<tr><td>${c.used_at}</td><td><strong>${c.food_name}</strong></td><td>${c.qty} ${c.unit}</td></tr>`).join('') || '<tr><td colspan="3">No consumption logged yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('consForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/inventory/consume', {
+        method: 'POST',
+        body: JSON.stringify({ food_id: document.getElementById('consFood').value, qty: document.getElementById('consQty').value })
+      });
+      await loadAllData(); renderPage();
+    };
+  }
+
+  else if (p === 'waste') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>Log Food Waste</h3></div>
+        <form id="wasteForm" class="form-grid">
+          <div><label>Select Food</label>
+            <select id="wFood" required>${foods.map(f => `<option value="${f.id}">${f.name} (${f.unit})</option>`).join('')}</select>
+          </div>
+          <div><label>Wasted Qty</label><input type="number" step="0.01" id="wQty" required /></div>
+          <div><label>Reason</label>
+            <select id="wReason"><option>Expired / Spoiled</option><option>Overcooked / Burnt</option><option>Storage Damage</option><option>Plate Leftover</option></select>
+          </div>
+          <button type="submit" class="btn btn-danger">Record Waste</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Waste Records</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Food Item</th><th>Qty</th><th>Financial Loss</th><th>Reason</th></tr></thead>
+            <tbody>
+              ${wastes.map(w => `
+                <tr><td>${w.wasted_at}</td><td><strong>${w.food_name}</strong></td><td>${w.qty} ${w.unit}</td><td style="color:var(--danger);font-weight:700;">৳${Number(w.cost).toFixed(0)}</td><td>${w.reason}</td></tr>
+              `).join('') || '<tr><td colspan="5">No waste recorded yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('wasteForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/inventory/waste', {
+        method: 'POST',
+        body: JSON.stringify({
+          food_id: document.getElementById('wFood').value,
+          qty: document.getElementById('wQty').value,
+          reason: document.getElementById('wReason').value
+        })
+      });
+      await loadAllData(); renderPage();
+    };
+  }
+
+  else if (p === 'waste_analytics') {
+    const byReason = {};
+    wastes.forEach(w => { byReason[w.reason] = (byReason[w.reason] || 0) + Number(w.cost || 0); });
+    el.innerHTML = `
+      <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="stat-card"><div class="stat-label">${isRest ? 'Total BDT Financial Loss' : 'Total Household Waste Cost'}</div><div class="stat-val" style="color:var(--danger)">৳${totalWasteCost.toFixed(0)}</div></div>
+        <div class="stat-card"><div class="stat-label">Total Waste Incidents</div><div class="stat-val">${wastes.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Saved via Donation</div><div class="stat-val" style="color:var(--primary)">৳${donations.reduce((s,d)=>s+Number(d.value||0),0).toFixed(0)}</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Waste Cost by Reason (BDT)</h3></div>
+        <canvas id="reasonChart" height="120"></canvas>
+      </div>
+    `;
+    const rCtx = document.getElementById('reasonChart');
+    if (rCtx) {
+      state.charts.push(new Chart(rCtx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(byReason).length ? Object.keys(byReason) : ['No Data'],
+          datasets: [{ label: 'Cost (BDT)', data: Object.values(byReason).length ? Object.values(byReason) : [0], backgroundColor: '#ef4444', borderRadius: 8 }]
+        }
+      }));
+    }
+  }
+
+  else if (p === 'recipes') {
+    const urgentNames = [...expiringSoonBatches, ...batches].slice(0, 6).map(b => b.food_name);
+    const uniqueNames = [...new Set(urgentNames)];
+    const ideas = [
+      { title: 'Quick Stir-Fry Bowl', match: ['Chicken Breast', 'Tomatoes', 'Soybean Oil', 'Basmati Rice'], desc: 'Uses soon-to-expire protein and vegetables over steamed rice.' },
+      { title: 'Creamy Omelette & Cheese Melt', match: ['Eggs', 'Fresh Milk', 'Cheddar Cheese', 'Tomatoes'], desc: 'Ideal breakfast recipe to consume dairy and eggs before expiry.' },
+      { title: 'Hearty Vegetable & Potato Stew', match: ['Potatoes', 'Tomatoes', 'Soybean Oil'], desc: 'Low-waste one-pot meal using pantry staples.' }
+    ];
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>🍲 Smart Recipe Suggestions (Priority: Soon-Expiring Stock)</h3></div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Active priority ingredients in your stock: <strong>${uniqueNames.join(', ') || 'Add stock to get tailored recipes'}</strong></p>
+        <div class="grid-3">
+          ${ideas.map(r => {
+            const available = r.match.filter(m => uniqueNames.some(u => u.toLowerCase().includes(m.toLowerCase())));
+            return `
+              <div class="stat-card">
+                <span class="badge ${available.length ? 'b-green' : 'b-gray'}">${available.length} Ingredients in Stock</span>
+                <h4 style="margin:10px 0 6px;">${r.title}</h4>
+                <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">${r.desc}</p>
+                <div style="font-size:12px;"><strong>Uses:</strong> ${r.match.join(', ')}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  else if (p === 'prediction') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>📈 7-Day Stock Demand Prediction (Based on Real Consumption)</h3></div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Forecasts are calculated strictly from your recorded consumption history.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Food Item</th><th>Current Stock</th><th>Daily Usage Rate</th><th>7-Day Forecast</th><th>Suggested Restock</th></tr></thead>
+            <tbody>
+              ${predictions.map(pr => `
+                <tr>
+                  <td><strong>${pr.name}</strong></td>
+                  <td>${pr.currentStock} ${pr.unit}</td>
+                  <td>${pr.hasConsumptionData ? `${pr.dailyRate} ${pr.unit}/day` : '<span class="badge b-gray">Need consumption log</span>'}</td>
+                  <td>${pr.forecast7Days} ${pr.unit}</td>
+                  <td>${pr.suggestedOrder > 0 ? `<span class="badge b-amber">+${pr.suggestedOrder} ${pr.unit}</span>` : '<span class="badge b-green">Sufficient</span>'}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="5">Add food items and log consumption to generate predictions.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  else if (p === 'donations') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>♻️ Donate Surplus Food</h3></div>
+        <form id="donForm" class="form-grid">
+          <div><label>Select Food</label>
+            <select id="dFood" required>${foods.map(f => `<option value="${f.id}">${f.name} (${f.unit})</option>`).join('')}</select>
+          </div>
+          <div><label>Quantity</label><input type="number" step="0.01" id="dQty" required /></div>
+          <div><label>Recipient Organization</label><input id="dOrg" placeholder="e.g., Bidyanondo / Local Shelter" required /></div>
+          <button type="submit" class="btn btn-primary">Record Donation</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Donation History</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Food Item</th><th>Qty</th><th>Estimated Value</th><th>Organization</th></tr></thead>
+            <tbody>
+              ${donations.map(d => `
+                <tr><td>${d.donated_at}</td><td><strong>${d.food_name}</strong></td><td>${d.qty} ${d.unit}</td><td style="color:var(--primary);font-weight:700;">৳${Number(d.value).toFixed(0)}</td><td>${d.organization}</td></tr>
+              `).join('') || '<tr><td colspan="5">No donations recorded yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('donForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/inventory/donate', {
+        method: 'POST',
+        body: JSON.stringify({
+          food_id: document.getElementById('dFood').value,
+          qty: document.getElementById('dQty').value,
+          organization: document.getElementById('dOrg').value
+        })
+      });
+      await loadAllData(); renderPage();
+    };
+  }
+
+  else if (p === 'shopping') {
+    const autoItems = predictions.filter(pr => pr.suggestedOrder > 0);
+    el.innerHTML = `
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Auto-Suggested Restock List</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Item</th><th>Current</th><th>Suggested Buy</th></tr></thead>
+              <tbody>
+                ${autoItems.map(a => `<tr><td><strong>${a.name}</strong></td><td>${a.currentStock} ${a.unit}</td><td><span class="badge b-amber">${a.suggestedOrder} ${a.unit}</span></td></tr>`).join('') || '<tr><td colspan="3">No urgent restock needed!</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Custom Shopping List</h3></div>
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <input id="shopItemInput" placeholder="Add grocery item (e.g., 2kg Onions)..." />
+            <button class="btn btn-primary" onclick="addShopItem()">Add</button>
+          </div>
+          <table>
+            <thead><tr><th>Item</th><th>Action</th></tr></thead>
+            <tbody>
+              ${state.shoppingList.map((item, i) => `
+                <tr><td>${item}</td><td><button class="btn btn-sm btn-danger" onclick="removeShopItem(${i})">Done</button></td></tr>
+              `).join('') || '<tr><td colspan="2">Your custom list is empty.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  else if (p === 'members') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>${isRest ? '👨‍🍳 Add Restaurant Staff' : '👨‍👩‍👧‍👦 Add Family Member'}</h3></div>
+        <form id="memForm" class="form-grid">
+          <div><label>Full Name</label><input id="mName" required /></div>
+          <div><label>${isRest ? 'Designation / Shift' : 'Relationship'}</label><input id="mRole" placeholder="${isRest ? 'Head Chef / Morning' : 'Spouse / Child'}" required /></div>
+          <div><label>${isRest ? 'Phone Number' : 'Dietary Note / Preference'}</label><input id="mNote" placeholder="${isRest ? '017XXXXXXXX' : 'e.g., Lactose-free'}" /></div>
+          <button type="submit" class="btn btn-primary">+ Add to List</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>${isRest ? 'Restaurant Staff Directory' : 'Household Family Members'} (${state.members.length})</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>${isRest ? 'Role / Shift' : 'Relation'}</th><th>${isRest ? 'Phone' : 'Dietary Note'}</th><th>Action</th></tr></thead>
+            <tbody>
+              ${state.members.map(m => `
+                <tr>
+                  <td><strong>${m.name}</strong></td>
+                  <td>${m.role_or_relation}</td>
+                  <td>${m.contact_or_note || '-'}</td>
+                  <td><button class="btn btn-sm btn-danger" onclick="deleteMember(${m.id})">Remove</button></td>
+                </tr>
+              `).join('') || '<tr><td colspan="4">No members added yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('memForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/members', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: document.getElementById('mName').value,
+          role_or_relation: document.getElementById('mRole').value,
+          contact_or_note: document.getElementById('mNote').value
+        })
+      });
+      await loadAllData(); renderPage();
+    };
+  }
+}
+
+/* ================= HELPERS & MODALS ================= */
+function autoFillGlobalFood(val) {
+  const found = state.globalFoods.find(g => g.name.toLowerCase() === val.toLowerCase());
+  if (!found) return;
+  document.getElementById('stCat').value = found.category || 'General';
+  document.getElementById('stUnit').value = found.unit || 'pcs';
+  document.getElementById('stPrice').value = found.default_price || 0;
+  document.getElementById('stMin').value = found.default_min_stock || 1;
+}
+
+function openModal(title, html) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('actionModal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('actionModal').classList.remove('open');
+}
+
+function openBatchAction(type, foodId, batchId, name, maxQty) {
+  const titles = { consume: `Use / Consume: ${name}`, waste: `Log Waste: ${name}`, donate: `Donate: ${name}` };
+  openModal(titles[type], `
+    <div class="form-group"><label>Quantity (Available: ${maxQty})</label><input type="number" step="0.01" id="actQty" max="${maxQty}" value="${maxQty}" /></div>
+    ${type === 'waste' ? `<div class="form-group"><label>Reason</label><select id="actExtra"><option>Expired / Spoiled</option><option>Storage Damage</option><option>Preparation Waste</option></select></div>` : ''}
+    ${type === 'donate' ? `<div class="form-group"><label>Organization</label><input id="actExtra" value="Community Food Bank" /></div>` : ''}
+    <button class="btn btn-primary btn-block" onclick="submitBatchAction('${type}', ${foodId}, ${batchId})">Confirm</button>
+  `);
+}
+
+async function submitBatchAction(type, food_id, batch_id) {
+  const qty = document.getElementById('actQty').value;
+  const extra = document.getElementById('actExtra')?.value;
+  const url = `/api/inventory/${type}`;
+  const body = { food_id, batch_id, qty };
+  if (type === 'waste') body.reason = extra;
+  if (type === 'donate') body.organization = extra;
+  await api(url, { method: 'POST', body: JSON.stringify(body) });
+  closeModal(); await loadAllData(); renderPage();
+}
+
+function openEditBatchModal(id, qty, exp, loc) {
+  openModal('Update Food Batch', `
+    <div class="form-group"><label>Quantity</label><input type="number" step="0.01" id="ebQty" value="${qty}" /></div>
+    <div class="form-group"><label>Expiry Date</label><input type="date" id="ebExp" value="${exp}" /></div>
+    <div class="form-group"><label>Storage Location</label>
+      <select id="ebLoc">
+        <option value="Fridge" ${loc==='Fridge'?'selected':''}>❄️ Fridge</option>
+        <option value="Freezer" ${loc==='Freezer'?'selected':''}>🧊 Freezer</option>
+        <option value="Pantry / Shelf" ${loc==='Pantry / Shelf'?'selected':''}>🗄️ Pantry / Shelf</option>
+      </select>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveEditBatch(${id})">Save Batch</button>
+  `);
+}
+
+async function saveEditBatch(id) {
+  await api(`/api/inventory/batches/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      qty: document.getElementById('ebQty').value,
+      expiry_date: document.getElementById('ebExp').value,
+      storage_location: document.getElementById('ebLoc').value
+    })
+  });
+  closeModal(); await loadAllData(); renderPage();
+}
+
+async function deleteBatch(id) {
+  if (!confirm('Delete this batch?')) return;
+  await api(`/api/inventory/batches/${id}`, { method: 'DELETE' });
+  await loadAllData(); renderPage();
+}
+
+async function deleteSupplier(id) {
+  await api(`/api/suppliers/${id}`, { method: 'DELETE' });
+  await loadAllData(); renderPage();
+}
+
+async function deleteMember(id) {
+  await api(`/api/members/${id}`, { method: 'DELETE' });
+  await loadAllData(); renderPage();
+}
+
+function addShopItem() {
+  const val = document.getElementById('shopItemInput').value.trim();
+  if (!val) return;
+  state.shoppingList.push(val);
+  localStorage.setItem('fw_shop_list', JSON.stringify(state.shoppingList));
+  renderPage();
+}
+
+function removeShopItem(idx) {
+  state.shoppingList.splice(idx, 1);
+  localStorage.setItem('fw_shop_list', JSON.stringify(state.shoppingList));
+  renderPage();
+}
+
+async function lookupBarcode() {
+  const code = document.getElementById('scanCodeInput').value.trim();
+  if (!code) return;
+  const res = await api(`/api/barcode/${encodeURIComponent(code)}`);
+  const box = document.getElementById('scanResult');
+  if (!res.found) {
+    box.innerHTML = `<div class="badge b-amber">Barcode "${code}" not found in Master Database. Add it manually in Inventory.</div>`;
+    return;
+  }
+  const it = res.item;
+  box.innerHTML = `
+    <div class="stat-card" style="max-width:460px;">
+      <span class="badge b-green">Verified Match Found</span>
+      <h4 style="margin:8px 0;">${it.name} (${it.category})</h4>
+      <div class="form-group"><label>Quantity (${it.unit})</label><input type="number" step="0.1" id="scQty" value="1" /></div>
+      <div class="form-group"><label>Expiry Date</label><input type="date" id="scExp" required /></div>
+      <div class="form-group"><label>Storage Location</label>
+        <select id="scLoc"><option>Fridge</option><option>Freezer</option><option selected>Pantry / Shelf</option></select>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveScannedStock('${it.name}', '${it.category}', '${it.unit}', ${it.default_price || 0}, ${it.default_min_stock || 1}, '${code}')">+ Add to Inventory</button>
+    </div>
+  `;
+}
+
+async function saveScannedStock(name, category, unit, unit_price, min_stock, barcode) {
+  const expiry_date = document.getElementById('scExp').value;
+  if (!expiry_date) return alert('Please select expiry date');
+  await api('/api/inventory/add-stock', {
+    method: 'POST',
+    body: JSON.stringify({
+      name, category, unit, unit_price, min_stock, barcode,
+      qty: document.getElementById('scQty').value,
+      expiry_date,
+      storage_location: document.getElementById('scLoc').value
+    })
+  });
+  await loadAllData();
+  switchPage('inventory');
+}
+
+async function startCameraScan() {
+  const box = document.getElementById('scannerBox');
+  const video = document.getElementById('scanVideo');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    video.srcObject = stream;
+    box.style.display = 'block';
+    if ('BarcodeDetector' in window) {
+      const detector = new BarcodeDetector();
+      const loop = async () => {
+        if (box.style.display === 'none') return;
+        const codes = await detector.detect(video);
+        if (codes.length > 0) {
+          document.getElementById('scanCodeInput').value = codes[0].rawValue;
+          stream.getTracks().forEach(t => t.stop());
+          box.style.display = 'none';
+          lookupBarcode();
+          return;
+        }
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
+  } catch {
+    alert('Camera access unavailable. Please type the barcode number manually.');
+  }
+}
+
+initApp();
+</script>
+</body>
+</html>
