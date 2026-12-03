@@ -8,10 +8,6 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'foodwise-secret-key-2026';
 
-// Admin credentials from Render Environment Variables (or defaults)
-const ADMIN_EMAIL = (process.env.ADMIN_USER || 'admin@foodwise.com').trim().toLowerCase();
-const ADMIN_PASSWORD = process.env.ADMIN_PASS || 'admin123';
-
 const db = createClient({
   url: process.env.TURSO_DATABASE_URL || 'libsql://foodwise-turso676-ux.aws-ap-south-1.turso.io',
   authToken: process.env.TURSO_AUTH_TOKEN
@@ -93,7 +89,7 @@ async function ensureInit() {
       unit_price REAL DEFAULT 0,
       purchase_date TEXT,
       expiry_date TEXT,
-      storage_location TEXT
+      storage_location TEXT DEFAULT 'Pantry / Shelf'
     )`,
     `CREATE TABLE IF NOT EXISTS fw_consumptions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -144,16 +140,16 @@ async function ensureInit() {
     await db.execute(sql);
   }
 
-  // Seed default Admin
+  // Ensure default Admin exists (admin@foodwise.com / admin123)
   const adminCheck = await db.execute({
     sql: `SELECT id FROM fw_users WHERE LOWER(email) = ?`,
-    args: [ADMIN_EMAIL]
+    args: ['admin@foodwise.com']
   });
   if (adminCheck.rows.length === 0) {
-    const hash = bcrypt.hashSync(ADMIN_PASSWORD, 10);
+    const hash = bcrypt.hashSync('admin123', 10);
     await db.execute({
       sql: `INSERT INTO fw_users (name, email, password_hash, role, status) VALUES (?, ?, ?, 'admin', 'active')`,
-      args: ['System Admin', ADMIN_EMAIL, hash]
+      args: ['System Admin', 'admin@foodwise.com', hash]
     });
   }
 
@@ -166,7 +162,9 @@ async function ensureInit() {
       ['Chicken Breast', 'Meat & Poultry', 'kg', 4, 340, '8901003'],
       ['Tomatoes', 'Vegetables', 'kg', 3, 60, '8901004'],
       ['Eggs', 'Dairy', 'pcs', 12, 13, '8901005'],
-      ['Soybean Oil', 'Oils & Spices', 'L', 2, 175, '8901006']
+      ['Soybean Oil', 'Oils & Spices', 'L', 2, 175, '8901006'],
+      ['Potatoes', 'Vegetables', 'kg', 5, 45, '8901007'],
+      ['Cheddar Cheese', 'Dairy', 'kg', 1, 850, '8901008']
     ];
     for (const item of defaults) {
       await db.execute({
@@ -267,7 +265,7 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
     if (user.status !== 'active') {
-      return res.status(403).json({ error: 'Account is disabled by Admin' });
+      return res.status(403).json({ error: 'Account is disabled by System Admin' });
     }
 
     const payload = { id: Number(user.id), email: user.email, role: user.role, name: user.name };
@@ -290,7 +288,7 @@ app.get('/api/auth/me', auth, async (req, res) => {
   }
 });
 
-// --- Global Foods ---
+// --- Global Foods & Barcode Lookup ---
 app.get('/api/global-foods', auth, async (req, res) => {
   try {
     await ensureInit();
@@ -301,7 +299,23 @@ app.get('/api/global-foods', auth, async (req, res) => {
   }
 });
 
-app.post('/api/global-foods', auth, async (req, res) => {
+app.get('/api/barcode/:code', auth, async (req, res) => {
+  try {
+    const code = req.params.code.trim();
+    const gRes = await db.execute({ sql: `SELECT * FROM fw_global_foods WHERE barcode = ? LIMIT 1`, args: [code] });
+    if (gRes.rows.length > 0) return res.json({ found: true, item: gRes.rows[0] });
+    const fRes = await db.execute({
+      sql: `SELECT name, category, unit, min_stock AS default_min_stock, unit_price AS default_price, barcode FROM fw_foods WHERE barcode = ? LIMIT 1`,
+      args: [code]
+    });
+    if (fRes.rows.length > 0) return res.json({ found: true, item: fRes.rows[0] });
+    res.json({ found: false });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/global-foods', auth, adminOnly, async (req, res) => {
   try {
     const { name, category, unit, default_min_stock, default_price, barcode } = req.body;
     if (!name) return res.status(400).json({ error: 'Food name required' });
@@ -315,12 +329,28 @@ app.post('/api/global-foods', auth, async (req, res) => {
   }
 });
 
-// --- Inventory & Batches ---
+app.delete('/api/global-foods/:id', auth, adminOnly, async (req, res) => {
+  try {
+    await db.execute({ sql: `DELETE FROM fw_global_foods WHERE id = ?`, args: [req.params.id] });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Inventory & FoodBatches (with Storage Location: Fridge / Freezer / Pantry / Shelf) ---
 app.get('/api/inventory', auth, async (req, res) => {
   try {
     const { inventory } = await getUserContext(req.user.id);
     const foods = await db.execute({ sql: `SELECT * FROM fw_foods WHERE inventory_id = ? ORDER BY name ASC`, args: [inventory.id] });
-    const batches = await db.execute({ sql: `SELECT * FROM fw_food_batches WHERE inventory_id = ? AND qty > 0 ORDER BY expiry_date ASC`, args: [inventory.id] });
+    const batches = await db.execute({
+      sql: `SELECT b.*, f.name AS food_name, f.category, f.unit, f.min_stock
+            FROM fw_food_batches b
+            JOIN fw_foods f ON f.id = b.food_id
+            WHERE b.inventory_id = ? AND b.qty > 0
+            ORDER BY b.expiry_date ASC, b.id ASC`,
+      args: [inventory.id]
+    });
     res.json({ inventory, foods: foods.rows, batches: batches.rows });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -337,6 +367,7 @@ app.post('/api/inventory/add-stock', auth, async (req, res) => {
     const numQty = Number(qty);
     const numPrice = Number(unit_price || 0);
     const numMin = Number(min_stock || 1);
+    const location = ['Fridge', 'Freezer', 'Pantry / Shelf'].includes(storage_location) ? storage_location : 'Pantry / Shelf';
 
     let foodRes = await db.execute({
       sql: `SELECT * FROM fw_foods WHERE inventory_id = ? AND LOWER(name) = ?`,
@@ -352,22 +383,28 @@ app.post('/api/inventory/add-stock', auth, async (req, res) => {
       foodId = Number(insFood.lastInsertRowid);
     } else {
       foodId = Number(foodRes.rows[0].id);
-      if (numPrice > 0) {
-        await db.execute({ sql: `UPDATE fw_foods SET unit_price = ? WHERE id = ?`, args: [numPrice, foodId] });
-      }
+      await db.execute({
+        sql: `UPDATE fw_foods SET unit_price = COALESCE(NULLIF(?, 0), unit_price), min_stock = ?, category = ?, unit = ? WHERE id = ?`,
+        args: [numPrice, numMin, category || foodRes.rows[0].category, unit || foodRes.rows[0].unit, foodId]
+      });
     }
 
     const totalCost = numQty * numPrice;
     const today = todayStr();
+    let purchaseId = null;
 
-    const insPurchase = await db.execute({
-      sql: `INSERT INTO fw_purchases (inventory_id, food_id, supplier_id, qty, unit_price, total_cost, expiry_date, purchased_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [inventory.id, foodId, supplier_id || null, numQty, numPrice, totalCost, expiry_date, today]
-    });
+    // Only Restaurant records formal Supplier Purchases
+    if (req.user.role === 'restaurant') {
+      const insPurchase = await db.execute({
+        sql: `INSERT INTO fw_purchases (inventory_id, food_id, supplier_id, qty, unit_price, total_cost, expiry_date, purchased_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [inventory.id, foodId, supplier_id || null, numQty, numPrice, totalCost, expiry_date, today]
+      });
+      purchaseId = Number(insPurchase.lastInsertRowid);
+    }
 
     await db.execute({
       sql: `INSERT INTO fw_food_batches (inventory_id, food_id, purchase_id, qty, unit_price, purchase_date, expiry_date, storage_location) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [inventory.id, foodId, Number(insPurchase.lastInsertRowid), numQty, numPrice, today, expiry_date, storage_location || 'Pantry / Shelf']
+      args: [inventory.id, foodId, purchaseId, numQty, numPrice, today, expiry_date, location]
     });
 
     res.json({ ok: true });
@@ -376,14 +413,38 @@ app.post('/api/inventory/add-stock', auth, async (req, res) => {
   }
 });
 
-// --- Consume / Waste / Donate (FIFO Deduction) ---
-async function deductFIFO(inventoryId, foodId, amount) {
-  let remaining = Number(amount);
-  const batchesRes = await db.execute({
-    sql: `SELECT id, qty, unit_price FROM fw_food_batches WHERE inventory_id = ? AND food_id = ? AND qty > 0 ORDER BY expiry_date ASC, id ASC`,
-    args: [inventoryId, foodId]
-  });
+app.patch('/api/inventory/batches/:id', auth, async (req, res) => {
+  try {
+    const { inventory } = await getUserContext(req.user.id);
+    const { qty, expiry_date, storage_location } = req.body;
+    await db.execute({
+      sql: `UPDATE fw_food_batches SET qty = ?, expiry_date = ?, storage_location = ? WHERE id = ? AND inventory_id = ?`,
+      args: [Number(qty), expiry_date, storage_location || 'Pantry / Shelf', req.params.id, inventory.id]
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
+app.delete('/api/inventory/batches/:id', auth, async (req, res) => {
+  try {
+    const { inventory } = await getUserContext(req.user.id);
+    await db.execute({ sql: `DELETE FROM fw_food_batches WHERE id = ? AND inventory_id = ?`, args: [req.params.id, inventory.id] });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- FEFO Deduction Helper ---
+async function deductFEFO(inventoryId, foodId, amount, specificBatchId = null) {
+  let remaining = Number(amount);
+  const query = specificBatchId
+    ? { sql: `SELECT id, qty, unit_price FROM fw_food_batches WHERE inventory_id = ? AND id = ? AND qty > 0`, args: [inventoryId, specificBatchId] }
+    : { sql: `SELECT id, qty, unit_price FROM fw_food_batches WHERE inventory_id = ? AND food_id = ? AND qty > 0 ORDER BY expiry_date ASC, id ASC`, args: [inventoryId, foodId] };
+
+  const batchesRes = await db.execute(query);
   let totalValue = 0;
   let lastBatchId = null;
 
@@ -402,8 +463,8 @@ async function deductFIFO(inventoryId, foodId, amount) {
 app.post('/api/inventory/consume', auth, async (req, res) => {
   try {
     const { inventory } = await getUserContext(req.user.id);
-    const { food_id, qty } = req.body;
-    const { lastBatchId } = await deductFIFO(inventory.id, food_id, qty);
+    const { food_id, qty, batch_id } = req.body;
+    const { lastBatchId } = await deductFEFO(inventory.id, food_id, qty, batch_id);
     await db.execute({
       sql: `INSERT INTO fw_consumptions (inventory_id, food_id, batch_id, qty, used_at) VALUES (?, ?, ?, ?, ?)`,
       args: [inventory.id, food_id, lastBatchId, Number(qty), todayStr()]
@@ -417,8 +478,8 @@ app.post('/api/inventory/consume', auth, async (req, res) => {
 app.post('/api/inventory/waste', auth, async (req, res) => {
   try {
     const { inventory } = await getUserContext(req.user.id);
-    const { food_id, qty, reason } = req.body;
-    const { totalValue, lastBatchId } = await deductFIFO(inventory.id, food_id, qty);
+    const { food_id, qty, reason, batch_id } = req.body;
+    const { totalValue, lastBatchId } = await deductFEFO(inventory.id, food_id, qty, batch_id);
     await db.execute({
       sql: `INSERT INTO fw_waste_records (inventory_id, food_id, batch_id, qty, cost, reason, wasted_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       args: [inventory.id, food_id, lastBatchId, Number(qty), totalValue, reason || 'Expired / Spoiled', todayStr()]
@@ -432,8 +493,8 @@ app.post('/api/inventory/waste', auth, async (req, res) => {
 app.post('/api/inventory/donate', auth, async (req, res) => {
   try {
     const { inventory } = await getUserContext(req.user.id);
-    const { food_id, qty, organization } = req.body;
-    const { totalValue } = await deductFIFO(inventory.id, food_id, qty);
+    const { food_id, qty, organization, batch_id } = req.body;
+    const { totalValue } = await deductFEFO(inventory.id, food_id, qty, batch_id);
     await db.execute({
       sql: `INSERT INTO fw_donations (inventory_id, food_id, qty, value, organization, donated_at) VALUES (?, ?, ?, ?, ?, ?)`,
       args: [inventory.id, food_id, Number(qty), totalValue, organization || 'Community Food Bank', todayStr()]
@@ -444,12 +505,16 @@ app.post('/api/inventory/donate', auth, async (req, res) => {
   }
 });
 
-// --- Reports & Logs ---
+// --- Reports, Prediction & Analytics ---
 app.get('/api/reports', auth, async (req, res) => {
   try {
     const { inventory } = await getUserContext(req.user.id);
     const purchases = await db.execute({
-      sql: `SELECT p.*, f.name AS food_name, f.unit FROM fw_purchases p JOIN fw_foods f ON f.id = p.food_id WHERE p.inventory_id = ? ORDER BY p.id DESC`,
+      sql: `SELECT p.*, f.name AS food_name, f.unit, s.name AS supplier_name
+            FROM fw_purchases p
+            JOIN fw_foods f ON f.id = p.food_id
+            LEFT JOIN fw_suppliers s ON s.id = p.supplier_id
+            WHERE p.inventory_id = ? ORDER BY p.id DESC`,
       args: [inventory.id]
     });
     const consumptions = await db.execute({
@@ -464,18 +529,51 @@ app.get('/api/reports', auth, async (req, res) => {
       sql: `SELECT d.*, f.name AS food_name, f.unit FROM fw_donations d JOIN fw_foods f ON f.id = d.food_id WHERE d.inventory_id = ? ORDER BY d.id DESC`,
       args: [inventory.id]
     });
+
+    // Real Consumption-based 7-day Stock Prediction
+    const foods = await db.execute({ sql: `SELECT * FROM fw_foods WHERE inventory_id = ?`, args: [inventory.id] });
+    const batches = await db.execute({ sql: `SELECT food_id, SUM(qty) AS stock FROM fw_food_batches WHERE inventory_id = ? AND qty > 0 GROUP BY food_id`, args: [inventory.id] });
+    const consSummary = await db.execute({
+      sql: `SELECT food_id, SUM(qty) AS total_used, COUNT(DISTINCT used_at) AS active_days FROM fw_consumptions WHERE inventory_id = ? GROUP BY food_id`,
+      args: [inventory.id]
+    });
+
+    const stockMap = Object.fromEntries(batches.rows.map(b => [Number(b.food_id), Number(b.stock)]));
+    const consMap = Object.fromEntries(consSummary.rows.map(c => [Number(c.food_id), { used: Number(c.total_used), days: Math.max(1, Number(c.active_days)) }]));
+
+    const predictions = foods.rows.map(f => {
+      const fid = Number(f.id);
+      const currentStock = stockMap[fid] || 0;
+      const cData = consMap[fid];
+      const dailyRate = cData ? Number((cData.used / Math.max(7, cData.days)).toFixed(2)) : 0;
+      const forecast7Days = Number((dailyRate * 7).toFixed(2));
+      const suggestedOrder = Math.max(0, Number(((forecast7Days + Number(f.min_stock || 1)) - currentStock).toFixed(2)));
+      return {
+        food_id: fid,
+        name: f.name,
+        unit: f.unit,
+        currentStock,
+        minStock: Number(f.min_stock || 1),
+        hasConsumptionData: Boolean(cData),
+        dailyRate,
+        forecast7Days,
+        suggestedOrder
+      };
+    });
+
     res.json({
       purchases: purchases.rows,
       consumptions: consumptions.rows,
       wastes: wastes.rows,
-      donations: donations.rows
+      donations: donations.rows,
+      predictions
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// --- Suppliers & Members ---
+// --- Suppliers (Restaurant Only) & Members (Staff / Family List Only) ---
 app.get('/api/suppliers', auth, async (req, res) => {
   try {
     const { restaurant } = await getUserContext(req.user.id);
@@ -489,13 +587,24 @@ app.get('/api/suppliers', auth, async (req, res) => {
 
 app.post('/api/suppliers', auth, async (req, res) => {
   try {
+    if (req.user.role !== 'restaurant') return res.status(403).json({ error: 'Only Restaurant Manager can add suppliers' });
     const { restaurant } = await getUserContext(req.user.id);
-    if (!restaurant) return res.status(400).json({ error: 'Restaurant profile required' });
     const { name, phone, category, address } = req.body;
     await db.execute({
       sql: `INSERT INTO fw_suppliers (restaurant_id, name, phone, category, address) VALUES (?, ?, ?, ?, ?)`,
       args: [restaurant.id, name, phone || '', category || 'General', address || '']
     });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/suppliers/:id', auth, async (req, res) => {
+  try {
+    const { restaurant } = await getUserContext(req.user.id);
+    if (!restaurant) return res.status(403).json({ error: 'Unauthorized' });
+    await db.execute({ sql: `DELETE FROM fw_suppliers WHERE id = ? AND restaurant_id = ?`, args: [req.params.id, restaurant.id] });
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -525,18 +634,51 @@ app.post('/api/members', auth, async (req, res) => {
   }
 });
 
-// --- Admin Management ---
+app.delete('/api/members/:id', auth, async (req, res) => {
+  try {
+    await db.execute({ sql: `DELETE FROM fw_members WHERE id = ? AND user_id = ?`, args: [req.params.id, req.user.id] });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Admin Management (Protected against self-demotion) ---
 app.get('/api/admin/overview', auth, adminOnly, async (req, res) => {
   try {
     const users = await db.execute(`SELECT id, name, email, role, status, created_at FROM fw_users ORDER BY id DESC`);
+    const households = await db.execute(`
+      SELECT h.id, h.household_name, h.address, u.name AS owner_name, u.email, u.status,
+             COALESCE((SELECT COUNT(*) FROM fw_food_batches b JOIN fw_inventories i ON i.id = b.inventory_id WHERE i.user_id = u.id AND b.qty > 0), 0) AS active_batches
+      FROM fw_households h JOIN fw_users u ON u.id = h.user_id ORDER BY h.id DESC
+    `);
+    const restaurants = await db.execute(`
+      SELECT r.id, r.restaurant_name, r.address, u.name AS manager_name, u.email, u.status,
+             COALESCE((SELECT COUNT(*) FROM fw_food_batches b JOIN fw_inventories i ON i.id = b.inventory_id WHERE i.user_id = u.id AND b.qty > 0), 0) AS active_batches,
+             COALESCE((SELECT SUM(w.cost) FROM fw_waste_records w JOIN fw_inventories i ON i.id = w.inventory_id WHERE i.user_id = u.id), 0) AS waste_loss
+      FROM fw_restaurants r JOIN fw_users u ON u.id = r.user_id ORDER BY r.id DESC
+    `);
     const wasteStats = await db.execute(`SELECT COALESCE(SUM(cost), 0) AS total_loss, COALESCE(SUM(qty), 0) AS total_qty FROM fw_waste_records`);
     const donationStats = await db.execute(`SELECT COALESCE(SUM(value), 0) AS total_value, COALESCE(SUM(qty), 0) AS total_qty FROM fw_donations`);
-    const batchCount = await db.execute(`SELECT COUNT(*) AS cnt FROM fw_food_batches WHERE qty > 0`);
+    const foodItemsCount = await db.execute(`SELECT COUNT(*) AS cnt FROM fw_foods`);
+    const wasteByRole = await db.execute(`
+      SELECT u.role, COALESCE(SUM(w.cost), 0) AS loss
+      FROM fw_waste_records w
+      JOIN fw_inventories i ON i.id = w.inventory_id
+      JOIN fw_users u ON u.id = i.user_id
+      GROUP BY u.role
+    `);
+
     res.json({
       users: users.rows,
+      households: households.rows,
+      restaurants: restaurants.rows,
+      wasteByRole: wasteByRole.rows,
       stats: {
         totalUsers: users.rows.length,
-        activeBatches: Number(batchCount.rows[0]?.cnt || 0),
+        totalHouseholds: households.rows.length,
+        totalRestaurants: restaurants.rows.length,
+        totalFoodItems: Number(foodItemsCount.rows[0]?.cnt || 0),
         wasteLoss: Number(wasteStats.rows[0]?.total_loss || 0),
         donationValue: Number(donationStats.rows[0]?.total_value || 0)
       }
@@ -546,11 +688,46 @@ app.get('/api/admin/overview', auth, adminOnly, async (req, res) => {
   }
 });
 
+app.post('/api/admin/users', auth, adminOnly, async (req, res) => {
+  try {
+    const { name, email, password, role, orgName } = req.body;
+    if (!name || !email || !password) return res.status(400).json({ error: 'All fields required' });
+    const cleanEmail = email.trim().toLowerCase();
+    const userRole = ['admin', 'restaurant', 'household'].includes(role) ? role : 'household';
+    const hash = bcrypt.hashSync(password, 10);
+    const ins = await db.execute({
+      sql: `INSERT INTO fw_users (name, email, password_hash, role, status) VALUES (?, ?, ?, ?, 'active')`,
+      args: [name.trim(), cleanEmail, hash, userRole]
+    });
+    const uid = Number(ins.lastInsertRowid);
+    if (userRole !== 'admin') {
+      await db.execute({ sql: `INSERT INTO fw_inventories (user_id, owner_type) VALUES (?, ?)`, args: [uid, userRole] });
+      if (userRole === 'restaurant') {
+        await db.execute({ sql: `INSERT INTO fw_restaurants (user_id, restaurant_name, address) VALUES (?, ?, '')`, args: [uid, orgName || `${name} Restaurant`] });
+      } else {
+        await db.execute({ sql: `INSERT INTO fw_households (user_id, household_name, address) VALUES (?, ?, '')`, args: [uid, orgName || `${name} Household`] });
+      }
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.patch('/api/admin/users/:id', auth, adminOnly, async (req, res) => {
   try {
-    const { role, status } = req.body;
-    if (role) await db.execute({ sql: `UPDATE fw_users SET role = ? WHERE id = ?`, args: [role, req.params.id] });
-    if (status) await db.execute({ sql: `UPDATE fw_users SET status = ? WHERE id = ?`, args: [status, req.params.id] });
+    const targetId = Number(req.params.id);
+    if (targetId === Number(req.user.id)) {
+      return res.status(400).json({ error: 'System Admin cannot change own role or disable own account' });
+    }
+    const { role, status, name } = req.body;
+    if (name) await db.execute({ sql: `UPDATE fw_users SET name = ? WHERE id = ?`, args: [name.trim(), targetId] });
+    if (role && ['admin', 'restaurant', 'household'].includes(role)) {
+      await db.execute({ sql: `UPDATE fw_users SET role = ? WHERE id = ?`, args: [role, targetId] });
+    }
+    if (status && ['active', 'disabled'].includes(status)) {
+      await db.execute({ sql: `UPDATE fw_users SET status = ? WHERE id = ?`, args: [status, targetId] });
+    }
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
