@@ -299,3 +299,163 @@ app.post('/api/inventory/consume', auth, async (req, res) => {
     const { inventory } = await getUserContext(req.user.id);
     const { food_id, qty } = req.body;
     const { lastBatchId } = await deductFIFO(inventory.id, food_id, qty);
+    await oracleExec(`
+      INSERT INTO fw_consumptions (inventory_id, food_id, batch_id, qty, used_at)
+      VALUES (${esc(inventory.id)}, ${esc(food_id)}, ${esc(lastBatchId)}, ${esc(Number(qty))}, ${esc(todayStr())})
+    `);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/inventory/waste', auth, async (req, res) => {
+  try {
+    const { inventory } = await getUserContext(req.user.id);
+    const { food_id, qty, reason } = req.body;
+    const { totalValue, lastBatchId } = await deductFIFO(inventory.id, food_id, qty);
+    await oracleExec(`
+      INSERT INTO fw_waste_records (inventory_id, food_id, batch_id, qty, cost, reason, wasted_at)
+      VALUES (${esc(inventory.id)}, ${esc(food_id)}, ${esc(lastBatchId)}, ${esc(Number(qty))}, ${esc(totalValue)}, ${esc(reason || 'Expired / Spoiled')}, ${esc(todayStr())})
+    `);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/inventory/donate', auth, async (req, res) => {
+  try {
+    const { inventory } = await getUserContext(req.user.id);
+    const { food_id, qty, organization } = req.body;
+    const { totalValue } = await deductFIFO(inventory.id, food_id, qty);
+    await oracleExec(`
+      INSERT INTO fw_donations (inventory_id, food_id, qty, value, organization, donated_at)
+      VALUES (${esc(inventory.id)}, ${esc(food_id)}, ${esc(Number(qty))}, ${esc(totalValue)}, ${esc(organization || 'Community Food Bank')}, ${esc(todayStr())})
+    `);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Reports & Logs ---
+app.get('/api/reports', auth, async (req, res) => {
+  try {
+    const { inventory } = await getUserContext(req.user.id);
+    const purchases = await oracleQuery(`
+      SELECT p.*, f.name AS food_name, f.unit FROM fw_purchases p
+      JOIN fw_foods f ON f.id = p.food_id
+      WHERE p.inventory_id = ${esc(inventory.id)} ORDER BY p.id DESC
+    `);
+    const consumptions = await oracleQuery(`
+      SELECT c.*, f.name AS food_name, f.unit FROM fw_consumptions c
+      JOIN fw_foods f ON f.id = c.food_id
+      WHERE c.inventory_id = ${esc(inventory.id)} ORDER BY c.id DESC
+    `);
+    const wastes = await oracleQuery(`
+      SELECT w.*, f.name AS food_name, f.unit FROM fw_waste_records w
+      JOIN fw_foods f ON f.id = w.food_id
+      WHERE w.inventory_id = ${esc(inventory.id)} ORDER BY w.id DESC
+    `);
+    const donations = await oracleQuery(`
+      SELECT d.*, f.name AS food_name, f.unit FROM fw_donations d
+      JOIN fw_foods f ON f.id = d.food_id
+      WHERE d.inventory_id = ${esc(inventory.id)} ORDER BY d.id DESC
+    `);
+    res.json({ purchases, consumptions, wastes, donations });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Suppliers (Restaurant) & Members (Staff / Family) ---
+app.get('/api/suppliers', auth, async (req, res) => {
+  try {
+    const { restaurant } = await getUserContext(req.user.id);
+    if (!restaurant) return res.json([]);
+    const list = await oracleQuery(`SELECT * FROM fw_suppliers WHERE restaurant_id = ${esc(restaurant.id)} ORDER BY id DESC`);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/suppliers', auth, async (req, res) => {
+  try {
+    const { restaurant } = await getUserContext(req.user.id);
+    if (!restaurant) return res.status(400).json({ error: 'Restaurant profile required' });
+    const { name, phone, category, address } = req.body;
+    await oracleExec(`
+      INSERT INTO fw_suppliers (restaurant_id, name, phone, category, address)
+      VALUES (${esc(restaurant.id)}, ${esc(name)}, ${esc(phone || '')}, ${esc(category || 'General')}, ${esc(address || '')})
+    `);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/members', auth, async (req, res) => {
+  try {
+    const list = await oracleQuery(`SELECT * FROM fw_members WHERE user_id = ${esc(req.user.id)} ORDER BY id DESC`);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/members', auth, async (req, res) => {
+  try {
+    const { name, role_or_relation, contact_or_note } = req.body;
+    const mType = req.user.role === 'restaurant' ? 'staff' : 'family';
+    await oracleExec(`
+      INSERT INTO fw_members (user_id, member_type, name, role_or_relation, contact_or_note)
+      VALUES (${esc(req.user.id)}, ${esc(mType)}, ${esc(name)}, ${esc(role_or_relation)}, ${esc(contact_or_note || '')})
+    `);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Admin Management ---
+app.get('/api/admin/overview', auth, adminOnly, async (req, res) => {
+  try {
+    const users = await oracleQuery(`SELECT id, name, email, role, status, created_at FROM fw_users ORDER BY id DESC`);
+    const wasteStats = await oracleQuery(`SELECT COALESCE(SUM(cost), 0) AS total_loss, COALESCE(SUM(qty), 0) AS total_qty FROM fw_waste_records`);
+    const donationStats = await oracleQuery(`SELECT COALESCE(SUM(value), 0) AS total_value, COALESCE(SUM(qty), 0) AS total_qty FROM fw_donations`);
+    const batchCount = await oracleQuery(`SELECT COUNT(*) AS cnt FROM fw_food_batches WHERE qty > 0`);
+    res.json({
+      users,
+      stats: {
+        totalUsers: users.length,
+        activeBatches: batchCount[0]?.cnt || 0,
+        wasteLoss: wasteStats[0]?.total_loss || 0,
+        donationValue: donationStats[0]?.total_value || 0
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/admin/users/:id', auth, adminOnly, async (req, res) => {
+  try {
+    const { role, status } = req.body;
+    if (role) await oracleExec(`UPDATE fw_users SET role = ${esc(role)} WHERE id = ${esc(req.params.id)}`);
+    if (status) await oracleExec(`UPDATE fw_users SET status = ${esc(status)} WHERE id = ${esc(req.params.id)}`);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.listen(PORT, async () => {
+  console.log(`FoodWise running on port ${PORT} -> Oracle APEX (${ORDS_BASE})`);
+  await ensureSeeded();
+});
