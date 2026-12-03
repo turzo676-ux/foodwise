@@ -18,11 +18,16 @@ function esc(val) {
   if (typeof val === 'boolean') return val ? '1' : '0';
   return `'${String(val).replace(/'/g, "''")}'`;
 }
-
 async function callOracle(payload) {
   const res = await fetch(`${ORDS_BASE}/query`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      'Origin': 'https://oracleapex.com',
+      'Referer': 'https://oracleapex.com/'
+    },
     body: JSON.stringify(payload)
   });
   const text = await res.text();
@@ -33,6 +38,7 @@ async function callOracle(payload) {
   if (data.err) throw new Error(data.err);
   return data;
 }
+
 
 async function oracleQuery(sql) {
   const data = await callOracle({ op: 'select', sql });
