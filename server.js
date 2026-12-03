@@ -288,7 +288,7 @@ app.get('/api/auth/me', auth, async (req, res) => {
   }
 });
 
-// --- Global Foods & Barcode Lookup ---
+// --- Global Foods & Barcode Lookup (Local DB + OpenFoodFacts Global API) ---
 app.get('/api/global-foods', auth, async (req, res) => {
   try {
     await ensureInit();
@@ -303,13 +303,34 @@ app.get('/api/barcode/:code', auth, async (req, res) => {
   try {
     const code = req.params.code.trim();
     const gRes = await db.execute({ sql: `SELECT * FROM fw_global_foods WHERE barcode = ? LIMIT 1`, args: [code] });
-    if (gRes.rows.length > 0) return res.json({ found: true, item: gRes.rows[0] });
+    if (gRes.rows.length > 0) return res.json({ found: true, source: 'database', item: gRes.rows[0] });
+
     const fRes = await db.execute({
       sql: `SELECT name, category, unit, min_stock AS default_min_stock, unit_price AS default_price, barcode FROM fw_foods WHERE barcode = ? LIMIT 1`,
       args: [code]
     });
-    if (fRes.rows.length > 0) return res.json({ found: true, item: fRes.rows[0] });
-    res.json({ found: false });
+    if (fRes.rows.length > 0) return res.json({ found: true, source: 'inventory', item: fRes.rows[0] });
+
+    // Fallback: Lookup real product from OpenFoodFacts Global Barcode API
+    try {
+      const apiRes = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(code)}.json`);
+      const apiData = await apiRes.json();
+      if (apiData && apiData.status === 1 && apiData.product) {
+        const p = apiData.product;
+        const pName = p.product_name || p.product_name_en || p.generic_name || '';
+        if (pName) {
+          const rawCat = (p.categories_tags?.[0] || '').replace(/^en:/, '').replace(/-/g, ' ');
+          const pCat = rawCat ? rawCat.charAt(0).toUpperCase() + rawCat.slice(1) : 'Packaged Food';
+          return res.json({
+            found: true,
+            source: 'openfoodfacts',
+            item: { name: pName, category: pCat, unit: 'pcs', default_min_stock: 1, default_price: 0, barcode: code }
+          });
+        }
+      }
+    } catch {}
+
+    res.json({ found: false, barcode: code });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -364,6 +385,7 @@ app.post('/api/inventory/add-stock', auth, async (req, res) => {
     if (!name || !qty || !expiry_date) return res.status(400).json({ error: 'Name, quantity, and expiry date are required' });
 
     const cleanName = name.trim();
+    const cleanCat = (category || 'General').trim();
     const numQty = Number(qty);
     const numPrice = Number(unit_price || 0);
     const numMin = Number(min_stock || 1);
@@ -378,14 +400,14 @@ app.post('/api/inventory/add-stock', auth, async (req, res) => {
     if (foodRes.rows.length === 0) {
       const insFood = await db.execute({
         sql: `INSERT INTO fw_foods (inventory_id, name, category, unit, min_stock, unit_price, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: [inventory.id, cleanName, category || 'General', unit || 'pcs', numMin, numPrice, barcode || '']
+        args: [inventory.id, cleanName, cleanCat, unit || 'pcs', numMin, numPrice, barcode || '']
       });
       foodId = Number(insFood.lastInsertRowid);
     } else {
       foodId = Number(foodRes.rows[0].id);
       await db.execute({
-        sql: `UPDATE fw_foods SET unit_price = COALESCE(NULLIF(?, 0), unit_price), min_stock = ?, category = ?, unit = ? WHERE id = ?`,
-        args: [numPrice, numMin, category || foodRes.rows[0].category, unit || foodRes.rows[0].unit, foodId]
+        sql: `UPDATE fw_foods SET unit_price = COALESCE(NULLIF(?, 0), unit_price), min_stock = ?, category = ?, unit = ?, barcode = COALESCE(NULLIF(?, ''), barcode) WHERE id = ?`,
+        args: [numPrice, numMin, cleanCat || foodRes.rows[0].category, unit || foodRes.rows[0].unit, barcode || '', foodId]
       });
     }
 
@@ -406,6 +428,17 @@ app.post('/api/inventory/add-stock', auth, async (req, res) => {
       sql: `INSERT INTO fw_food_batches (inventory_id, food_id, purchase_id, qty, unit_price, purchase_date, expiry_date, storage_location) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [inventory.id, foodId, purchaseId, numQty, numPrice, today, expiry_date, location]
     });
+
+    // Save scanned barcode into global foods database for instant future scans
+    if (barcode && barcode.trim()) {
+      const bCheck = await db.execute({ sql: `SELECT id FROM fw_global_foods WHERE barcode = ?`, args: [barcode.trim()] });
+      if (bCheck.rows.length === 0) {
+        await db.execute({
+          sql: `INSERT INTO fw_global_foods (name, category, unit, default_min_stock, default_price, barcode) VALUES (?, ?, ?, ?, ?, ?)`,
+          args: [cleanName, cleanCat, unit || 'pcs', numMin, numPrice, barcode.trim()]
+        });
+      }
+    }
 
     res.json({ ok: true });
   } catch (err) {
