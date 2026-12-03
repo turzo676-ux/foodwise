@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'foodwise-secret-key-2026';
-const ORDS_BASE = (process.env.APEX_ORDS_URL || 'https://oracleapex.com/ords/foorwise/foodwise').replace(/\/+$/, '');
+const ORDS_BASE = 'https://oracleapex.com/ords/foorwise/fwv5';
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -23,13 +23,13 @@ async function callOracle(payload) {
   const res = await fetch(`${ORDS_BASE}/query`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
       'Accept': 'application/json',
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       'Origin': 'https://oracleapex.com',
-      'Referer': 'https://oracleapex.com/'
-    },
-    body: JSON.stringify(payload)
+      'Referer': 'https://oracleapex.com/',
+      'op': payload.op,
+      'sql': payload.sql.replace(/\s+/g, ' ').trim()
+    }
   });
   const text = await res.text();
   if (!res.ok || text.trim().startsWith('<')) {
