@@ -1,17 +1,15 @@
 {
   "name": "foodwise",
-  "version": "1.0.0",
-  "description": "FoodWise: Smart Food Lifecycle & Waste Management System",
+  "version": "2.0.0",
+  "description": "Smart Food Lifecycle & Expiry Management System",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
-  "engines": {
-    "node": ">=18"
-  },
   "dependencies": {
-    "bcryptjs": "*",
-    "express": "^4.19.2",
+    "@libsql/client": "^0.14.0",
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2"
   }
 }
