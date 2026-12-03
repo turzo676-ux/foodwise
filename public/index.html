@@ -186,6 +186,27 @@
     .page-title { font-size: 19px; font-weight: 700; }
     .content { padding: 24px; max-width: 1400px; width: 100%; margin: 0 auto; }
 
+    /* Notification Bell */
+    .notif-wrap { position: relative; }
+    .notif-btn {
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 11px; cursor: pointer; font-size: 16px; position: relative;
+    }
+    .notif-badge {
+      position: absolute; top: -5px; right: -5px; background: var(--danger); color: #fff;
+      font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    }
+    .notif-dropdown {
+      position: absolute; right: 0; top: 44px; width: 320px; background: #fff;
+      border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(15,23,42,.14);
+      display: none; z-index: 90; overflow: hidden;
+    }
+    .notif-dropdown.open { display: block; }
+    .notif-head { padding: 12px 14px; background: #f8fafc; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--border); }
+    .notif-list { max-height: 290px; overflow-y: auto; }
+    .notif-item { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; cursor: pointer; }
+    .notif-item:hover { background: #f8fafc; }
+
     /* Cards & Grids */
     .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 22px; }
     .stat-card {
@@ -348,7 +369,7 @@
 
           <div class="auth-meta-row">
             <label class="remember-lbl"><input type="checkbox" id="rememberMe" checked /> Remember me</label>
-            <a class="forgot-link" onclick="alert('পাসওয়ার্ড রিসেট করতে System Admin (admin@foodwise.com)-এর সাথে যোগাযোগ করুন।')">Forgot Password?</a>
+            <a class="forgot-link" onclick="openForgotModal()">Forgot Password?</a>
           </div>
 
           <button type="submit" id="loginBtn" class="btn-login-main">
@@ -426,7 +447,16 @@
         <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
         <div class="page-title" id="pageTitle">Dashboard</div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="notif-wrap">
+          <button class="notif-btn" onclick="toggleNotifDropdown()" title="Expiry & Donation Notifications">
+            🔔 <span class="notif-badge" id="notifCount" style="display:none;">0</span>
+          </button>
+          <div class="notif-dropdown" id="notifDropdown">
+            <div class="notif-head">Notifications & Alerts</div>
+            <div class="notif-list" id="notifList"></div>
+          </div>
+        </div>
         <span class="badge b-green" id="topOrgName">FoodWise</span>
       </div>
     </header>
@@ -457,6 +487,7 @@ const state = {
   suppliers: [],
   members: [],
   adminData: { users: [], households: [], restaurants: [], wasteByRole: [], stats: {} },
+  adminDonations: [],
   shoppingList: JSON.parse(localStorage.getItem('fw_shop_list') || '[]'),
   charts: [],
   qrScanner: null
@@ -474,6 +505,7 @@ const MENUS = {
     { id: 'roles', icon: '🔑', label: 'Role Management' },
     { id: 'households', icon: '🏠', label: 'Household Management' },
     { id: 'restaurants', icon: '🍽️', label: 'Restaurant Management' },
+    { id: 'admin_donations', icon: '♻️', label: 'Donation Approvals' },
     { id: 'food_db', icon: '🥗', label: 'Food Database' },
     { id: 'sys_reports', icon: '📈', label: 'System Reports' }
   ],
@@ -514,6 +546,10 @@ const MENUS = {
 function togglePassVisibility() {
   const inp = document.getElementById('loginPass');
   inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function toggleNotifDropdown() {
+  document.getElementById('notifDropdown').classList.toggle('open');
 }
 
 function getAllCategories() {
@@ -663,6 +699,7 @@ async function loadAllData() {
   state.globalFoods = await api('/api/global-foods');
   if (state.user.role === 'admin') {
     state.adminData = await api('/api/admin/overview');
+    state.adminDonations = await api('/api/admin/donations');
   } else {
     state.inventory = await api('/api/inventory');
     state.reports = await api('/api/reports');
@@ -670,6 +707,54 @@ async function loadAllData() {
     if (state.user.role === 'restaurant') {
       state.suppliers = await api('/api/suppliers');
     }
+  }
+  renderNotifications();
+}
+
+function renderNotifications() {
+  const countEl = document.getElementById('notifCount');
+  const listEl = document.getElementById('notifList');
+  if (!countEl || !listEl) return;
+
+  let alerts = [];
+  if (state.user.role === 'admin') {
+    const pending = state.adminDonations.filter(d => d.status === 'pending');
+    alerts = pending.map(d => ({
+      text: `♻️ <strong>${d.donor_name}</strong> requested donation: ${d.qty} ${d.unit} <strong>${d.food_name}</strong>`,
+      sub: `To: ${d.organization} • Click to review`,
+      page: 'admin_donations'
+    }));
+  } else {
+    state.inventory.batches.forEach(b => {
+      const d = daysUntil(b.expiry_date);
+      if (d < 0) {
+        alerts.push({
+          text: `🚨 <strong>${b.food_name}</strong> has EXPIRED (${Math.abs(d)}d ago)!`,
+          sub: `Qty: ${b.qty} ${b.unit} • ${b.storage_location}`,
+          page: 'expiry'
+        });
+      } else if (d <= 3) {
+        alerts.push({
+          text: `⚠️ <strong>${b.food_name}</strong> expiring ${d === 0 ? 'TODAY' : 'in ' + d + ' day(s)'}`,
+          sub: `Qty: ${b.qty} ${b.unit} • ${b.storage_location}`,
+          page: 'expiry'
+        });
+      }
+    });
+  }
+
+  if (alerts.length > 0) {
+    countEl.style.display = 'inline-block';
+    countEl.textContent = alerts.length;
+    listEl.innerHTML = alerts.map(a => `
+      <div class="notif-item" onclick="toggleNotifDropdown(); switchPage('${a.page}')">
+        <div>${a.text}</div>
+        <small style="color:var(--muted)">${a.sub}</small>
+      </div>
+    `).join('');
+  } else {
+    countEl.style.display = 'none';
+    listEl.innerHTML = `<div class="notif-item" style="color:var(--muted);text-align:center;">No new alerts right now 🎉</div>`;
   }
 }
 
@@ -808,18 +893,19 @@ function renderAdminPage(el) {
         <div class="card-head"><h3>All System Users (${users.length})</h3></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Name & Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Name & Email</th><th>Password</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
               ${users.map(u => {
                 const isSelf = Number(u.id) === Number(state.user.id);
                 return `
                   <tr>
                     <td><strong>${u.name}</strong> ${isSelf ? '<span class="badge b-green">You</span>' : ''}<br/><small>${u.email}</small></td>
+                    <td><code>${u.plain_password || '••••••'}</code></td>
                     <td><span class="badge b-blue">${u.role}</span></td>
                     <td><span class="badge ${u.status === 'active' ? 'b-green' : 'b-red'}">${u.status}</span></td>
                     <td>
                       ${isSelf ? '<small style="color:var(--muted)">Protected Admin</small>' : `
-                        <button class="btn btn-sm btn-info" onclick="openEditUserModal(${u.id}, '${u.name.replace(/'/g, '')}')">Edit</button>
+                        <button class="btn btn-sm btn-info" onclick="openEditUserModal(${u.id}, '${u.name.replace(/'/g, '')}')">Edit / Pass</button>
                         <button class="btn btn-sm ${u.status === 'active' ? 'btn-danger' : 'btn-soft'}"
                           onclick="toggleUserStatus(${u.id}, '${u.status === 'active' ? 'disabled' : 'active'}')">
                           ${u.status === 'active' ? 'Disable' : 'Enable'}
@@ -933,6 +1019,38 @@ function renderAdminPage(el) {
     `;
   }
 
+  else if (p === 'admin_donations') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>♻️ Donation Approval Queue (${state.adminDonations.length})</h3></div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Approve verified donations or Reject to automatically restore stock back to the donor's inventory.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Donor</th><th>Food Item</th><th>Qty & Value</th><th>Organization</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${state.adminDonations.map(d => `
+                <tr>
+                  <td>${d.donated_at}</td>
+                  <td><strong>${d.donor_name}</strong><br/><small>${d.donor_role}</small></td>
+                  <td><strong>${d.food_name}</strong></td>
+                  <td>${d.qty} ${d.unit} (৳${Number(d.value).toFixed(0)})</td>
+                  <td>${d.organization}</td>
+                  <td><span class="badge ${d.status === 'approved' ? 'b-green' : d.status === 'rejected' ? 'b-red' : 'b-amber'}">${(d.status || 'pending').toUpperCase()}</span></td>
+                  <td>
+                    ${d.status === 'pending' ? `
+                      <button class="btn btn-sm btn-primary" onclick="handleDonationStatus(${d.id}, 'approved')">Approve</button>
+                      <button class="btn btn-sm btn-danger" onclick="handleDonationStatus(${d.id}, 'rejected')">Reject</button>
+                    ` : '<small style="color:var(--muted)">Reviewed</small>'}
+                  </td>
+                </tr>
+              `).join('') || '<tr><td colspan="7">No donation requests yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
   else if (p === 'food_db') {
     el.innerHTML = `
       <div class="card">
@@ -994,7 +1112,7 @@ function renderAdminPage(el) {
     el.innerHTML = `
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-label">System Waste Cost</div><div class="stat-val" style="color:var(--danger)">৳${Number(stats.wasteLoss || 0).toFixed(0)}</div></div>
-        <div class="stat-card"><div class="stat-label">Total Donation Value</div><div class="stat-val" style="color:var(--primary)">৳${Number(stats.donationValue || 0).toFixed(0)}</div></div>
+        <div class="stat-card"><div class="stat-label">Approved Donation Value</div><div class="stat-val" style="color:var(--primary)">৳${Number(stats.donationValue || 0).toFixed(0)}</div></div>
         <div class="stat-card"><div class="stat-label">Tracked Foods</div><div class="stat-val">${stats.totalFoodItems || 0}</div></div>
         <div class="stat-card"><div class="stat-label">Active Restaurants</div><div class="stat-val">${stats.totalRestaurants || 0}</div></div>
         <div class="stat-card"><div class="stat-label">Active Households</div><div class="stat-val">${stats.totalHouseholds || 0}</div></div>
@@ -1004,12 +1122,17 @@ function renderAdminPage(el) {
         <p style="font-size:14px;line-height:1.7;color:#334155;">
           FoodWise currently manages <strong>${stats.totalUsers}</strong> registered accounts across
           <strong>${stats.totalRestaurants}</strong> restaurants and <strong>${stats.totalHouseholds}</strong> households.
-          Total food saved through community donations equals <strong>৳${Number(stats.donationValue || 0).toFixed(2)}</strong>,
+          Total approved food saved through community donations equals <strong>৳${Number(stats.donationValue || 0).toFixed(2)}</strong>,
           while recorded food waste loss stands at <strong>৳${Number(stats.wasteLoss || 0).toFixed(2)}</strong>.
         </p>
       </div>
     `;
   }
+}
+
+async function handleDonationStatus(id, status) {
+  await api(`/api/admin/donations/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+  await loadAllData(); renderPage();
 }
 
 async function toggleUserStatus(id, status) {
@@ -1023,16 +1146,45 @@ async function changeUserRole(id, role) {
 }
 
 function openEditUserModal(id, currentName) {
-  openModal('Edit User Name', `
+  openModal('Edit User & Reset Password', `
     <div class="form-group"><label>Full Name</label><input id="editUName" value="${currentName}" /></div>
+    <div class="form-group"><label>New Password (Leave blank to keep current)</label><input type="text" id="editUPass" placeholder="Enter new password" /></div>
     <button class="btn btn-primary btn-block" onclick="saveEditUser(${id})">Save Changes</button>
   `);
 }
 
 async function saveEditUser(id) {
   const name = document.getElementById('editUName').value;
-  await api(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) });
+  const password = document.getElementById('editUPass').value;
+  await api(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify({ name, password }) });
   closeModal(); await loadAllData(); renderPage();
+}
+
+function openForgotModal() {
+  openModal('Reset Forgotten Password', `
+    <div class="form-group"><label>Registered Email Address</label><input type="email" id="fpEmail" placeholder="you@example.com" required /></div>
+    <div class="form-group"><label>New Password (min 4 characters)</label><input type="password" id="fpPass" placeholder="Enter new password" required /></div>
+    <button class="btn btn-primary btn-block" onclick="submitForgotPass()">Update Password</button>
+    <div id="fpMsg" class="err-msg"></div>
+  `);
+}
+
+async function submitForgotPass() {
+  const msg = document.getElementById('fpMsg');
+  msg.textContent = '';
+  try {
+    const email = document.getElementById('fpEmail').value;
+    const newPassword = document.getElementById('fpPass').value;
+    await api('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, newPassword })
+    });
+    closeModal();
+    document.getElementById('loginEmail').value = email;
+    alert('Password reset successful! You can now login with your new password.');
+  } catch (err) {
+    msg.textContent = err.message;
+  }
 }
 
 async function deleteGlobalFood(id) {
@@ -1483,11 +1635,12 @@ function renderOperatorPage(el) {
   else if (p === 'waste_analytics') {
     const byReason = {};
     wastes.forEach(w => { byReason[w.reason] = (byReason[w.reason] || 0) + Number(w.cost || 0); });
+    const approvedDonVal = donations.filter(d => d.status === 'approved').reduce((s,d)=>s+Number(d.value||0),0);
     el.innerHTML = `
       <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
         <div class="stat-card"><div class="stat-label">${isRest ? 'Total BDT Financial Loss' : 'Total Household Waste Cost'}</div><div class="stat-val" style="color:var(--danger)">৳${totalWasteCost.toFixed(0)}</div></div>
         <div class="stat-card"><div class="stat-label">Total Waste Incidents</div><div class="stat-val">${wastes.length}</div></div>
-        <div class="stat-card"><div class="stat-label">Saved via Donation</div><div class="stat-val" style="color:var(--primary)">৳${donations.reduce((s,d)=>s+Number(d.value||0),0).toFixed(0)}</div></div>
+        <div class="stat-card"><div class="stat-label">Approved Donation Value</div><div class="stat-val" style="color:var(--primary)">৳${approvedDonVal.toFixed(0)}</div></div>
       </div>
       <div class="card">
         <div class="card-head"><h3>Waste Cost by Reason (BDT)</h3></div>
@@ -1563,25 +1716,32 @@ function renderOperatorPage(el) {
   else if (p === 'donations') {
     el.innerHTML = `
       <div class="card">
-        <div class="card-head"><h3>♻️ Donate Surplus Food</h3></div>
+        <div class="card-head"><h3>♻️ Donate Surplus Food (Requires Admin Approval)</h3></div>
         <form id="donForm" class="form-grid">
           <div><label>Select Food</label>
             <select id="dFood" required>${foods.map(f => `<option value="${f.id}">${f.name} (${f.unit})</option>`).join('')}</select>
           </div>
           <div><label>Quantity</label><input type="number" step="0.01" id="dQty" required /></div>
           <div><label>Recipient Organization</label><input id="dOrg" placeholder="e.g., Bidyanondo / Local Shelter" required /></div>
-          <button type="submit" class="btn btn-primary">Record Donation</button>
+          <button type="submit" class="btn btn-primary">Submit Donation Request</button>
         </form>
       </div>
       <div class="card">
-        <div class="card-head"><h3>Donation History</h3></div>
+        <div class="card-head"><h3>Donation History & Approval Status</h3></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Date</th><th>Food Item</th><th>Qty</th><th>Estimated Value</th><th>Organization</th></tr></thead>
+            <thead><tr><th>Date</th><th>Food Item</th><th>Qty</th><th>Estimated Value</th><th>Organization</th><th>Approval Status</th></tr></thead>
             <tbody>
               ${donations.map(d => `
-                <tr><td>${d.donated_at}</td><td><strong>${d.food_name}</strong></td><td>${d.qty} ${d.unit}</td><td style="color:var(--primary);font-weight:700;">৳${Number(d.value).toFixed(0)}</td><td>${d.organization}</td></tr>
-              `).join('') || '<tr><td colspan="5">No donations recorded yet.</td></tr>'}
+                <tr>
+                  <td>${d.donated_at}</td>
+                  <td><strong>${d.food_name}</strong></td>
+                  <td>${d.qty} ${d.unit}</td>
+                  <td style="color:var(--primary);font-weight:700;">৳${Number(d.value).toFixed(0)}</td>
+                  <td>${d.organization}</td>
+                  <td><span class="badge ${d.status === 'approved' ? 'b-green' : d.status === 'rejected' ? 'b-red' : 'b-amber'}">${(d.status || 'pending').toUpperCase()}</span></td>
+                </tr>
+              `).join('') || '<tr><td colspan="6">No donations recorded yet.</td></tr>'}
             </tbody>
           </table>
         </div>
