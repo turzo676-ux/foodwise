@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'foodwise-secret-key-2026';
-const ORDS_BASE = 'https://oracleapex.com/ords/foorwise/fwv5';
+const ORDS_BASE = 'https://oracleapex.com/ords/foorwise/fwv6';
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
