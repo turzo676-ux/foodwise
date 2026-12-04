@@ -2361,4 +2361,50 @@ async function saveScannedStock(barcode, min_stock) {
     })
   });
   await loadAllData();
-  switch
+  switchPage('inventory');
+}
+
+async function startCameraScan() {
+  const wrap = document.getElementById('qrReaderWrap');
+  const startBtn = document.getElementById('camStartBtn');
+  const stopBtn = document.getElementById('camStopBtn');
+  if (!window.Html5Qrcode) {
+    alert('Scanner library still loading, please try again in a second.');
+    return;
+  }
+  await stopCameraScan();
+  wrap.style.display = 'block';
+  startBtn.style.display = 'none';
+  stopBtn.style.display = 'inline-flex';
+
+  try {
+    state.qrScanner = new Html5Qrcode('qrReader');
+    await state.qrScanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 260, height: 150 } },
+      async (decodedText) => {
+        if (navigator.vibrate) navigator.vibrate(150);
+        document.getElementById('scanCodeInput').value = decodedText;
+        await stopCameraAndReset();
+        lookupBarcode();
+      },
+      () => {}
+    );
+  } catch (err) {
+    await stopCameraAndReset();
+    alert('Could not open camera (make sure HTTPS & camera permission are allowed). You can also type the barcode manually.');
+  }
+}
+
+async function stopCameraAndReset() {
+  await stopCameraScan();
+  const startBtn = document.getElementById('camStartBtn');
+  const stopBtn = document.getElementById('camStopBtn');
+  if (startBtn) startBtn.style.display = 'inline-flex';
+  if (stopBtn) stopBtn.style.display = 'none';
+}
+
+initApp();
+</script>
+</body>
+</html>
