@@ -11,6 +11,7 @@
       --primary: #1b7a3d;
       --primary-dark: #145e2e;
       --primary-light: #e8f5ec;
+      --accent: #34d399;
       --bg: #f1f5f9;
       --sidebar: #0f172a;
       --sidebar-hover: #1e293b;
@@ -24,13 +25,162 @@
       --warn-bg: #fef3c7;
       --info: #2563eb;
       --info-bg: #dbeafe;
+
+      /* Landing Page Theme Variables (Default Dark like Reference) */
+      --lp-bg: #0f1115;
+      --lp-surface: #171a21;
+      --lp-border: #262b36;
+      --lp-text: #f8fafc;
+      --lp-muted: #94a3b8;
+      --lp-accent: #4ade80;
+      --lp-btn-bg: #22c55e;
+      --lp-btn-text: #052e16;
     }
+
+    body.lp-light {
+      --lp-bg: #f6faf7;
+      --lp-surface: #ffffff;
+      --lp-border: #dbe8df;
+      --lp-text: #111827;
+      --lp-muted: #475569;
+      --lp-accent: #1b7a3d;
+      --lp-btn-bg: #1b7a3d;
+      --lp-btn-text: #ffffff;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html { scroll-behavior: smooth; }
     body { background: #f3f6f2; color: var(--text); min-height: 100vh; }
+
+    /* ================= MODERN PUBLIC LANDING HOME PAGE ================= */
+    .landing-wrap {
+      background: var(--lp-bg);
+      color: var(--lp-text);
+      min-height: 100vh;
+      transition: background .25s, color .25s;
+    }
+    .lp-nav {
+      position: sticky; top: 0; z-index: 50;
+      background: color-mix(in srgb, var(--lp-bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--lp-border);
+    }
+    .lp-nav-inner {
+      max-width: 1220px; margin: 0 auto; padding: 16px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .lp-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 20px; font-weight: 800; color: var(--lp-text); text-decoration: none; cursor: pointer;
+    }
+    .lp-brand-icon {
+      width: 34px; height: 34px; border-radius: 9px; background: var(--lp-btn-bg);
+      color: var(--lp-btn-text); display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 16px;
+    }
+    .lp-links { display: flex; align-items: center; gap: 26px; }
+    .lp-links a {
+      color: var(--lp-muted); text-decoration: none; font-size: 14px; font-weight: 500; transition: .15s;
+    }
+    .lp-links a:hover { color: var(--lp-text); }
+    .lp-nav-actions { display: flex; align-items: center; gap: 12px; }
+    .lp-theme-btn {
+      background: var(--lp-surface); border: 1px solid var(--lp-border); color: var(--lp-text);
+      padding: 7px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .lp-login-link {
+      background: none; border: none; color: var(--lp-text); font-size: 14px;
+      font-weight: 600; padding: 8px 12px; cursor: pointer;
+    }
+    .lp-login-link:hover { color: var(--lp-accent); }
+    .lp-signup-btn {
+      background: var(--lp-btn-bg); color: var(--lp-btn-text); border: none;
+      padding: 9px 18px; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .lp-signup-btn:hover { opacity: .92; }
+
+    /* Hero */
+    .lp-hero {
+      max-width: 1220px; margin: 0 auto; padding: 72px 24px 80px;
+      display: grid; grid-template-columns: 1.08fr 1fr; gap: 48px; align-items: center;
+    }
+    .lp-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+      color: var(--lp-muted); margin-bottom: 18px;
+    }
+    .lp-eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lp-accent); }
+    .lp-hero-title {
+      font-size: 54px; font-weight: 800; line-height: 1.08; letter-spacing: -1.2px; margin-bottom: 20px;
+    }
+    .lp-hero-title span { display: block; color: var(--lp-accent); }
+    .lp-hero-desc {
+      font-size: 16.5px; line-height: 1.65; color: var(--lp-muted); max-width: 500px; margin-bottom: 30px;
+    }
+    .lp-cta-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 30px; }
+    .lp-cta-primary {
+      background: var(--lp-btn-bg); color: var(--lp-btn-text); border: none;
+      padding: 14px 24px; border-radius: 10px; font-size: 15px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .lp-cta-secondary {
+      background: var(--lp-surface); color: var(--lp-text); border: 1px solid var(--lp-border);
+      padding: 14px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .lp-cta-secondary:hover { border-color: var(--lp-accent); }
+    .lp-checks {
+      display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+      font-size: 13px; color: var(--lp-muted); font-weight: 500;
+    }
+    .lp-checks span { display: inline-flex; align-items: center; gap: 6px; }
+    .lp-checks i { color: var(--lp-accent); font-style: normal; font-weight: 800; }
+
+    /* Hero Right Visual Card */
+    .lp-visual-card {
+      position: relative; border-radius: 22px; overflow: hidden;
+      border: 1px solid var(--lp-border); background: var(--lp-surface);
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.35);
+    }
+    .lp-visual-img {
+      width: 100%; height: 420px; object-fit: cover; display: block;
+    }
+    .lp-floating-pill {
+      position: absolute; bottom: 18px; left: 18px; right: 18px;
+      background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;
+      padding: 14px 18px; color: #f8fafc;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+
+    /* Landing Sections */
+    .lp-section {
+      max-width: 1220px; margin: 0 auto; padding: 64px 24px;
+      border-top: 1px solid var(--lp-border);
+    }
+    .lp-sec-head { margin-bottom: 34px; }
+    .lp-sec-head h2 { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+    .lp-sec-head p { color: var(--lp-muted); font-size: 15.5px; }
+    .lp-cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .lp-cards-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .lp-card {
+      background: var(--lp-surface); border: 1px solid var(--lp-border);
+      border-radius: 16px; padding: 24px;
+    }
+    .lp-card-badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; background: rgba(74, 222, 128, 0.14); color: var(--lp-accent);
+      margin-bottom: 12px;
+    }
+    .lp-card h3 { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
+    .lp-card p { font-size: 14px; line-height: 1.6; color: var(--lp-muted); }
+    .lp-footer {
+      border-top: 1px solid var(--lp-border); padding: 28px 24px;
+      text-align: center; color: var(--lp-muted); font-size: 13.5px;
+    }
 
     /* ================= EXACT WELCOME / LOGIN PAGE ================= */
     .auth-wrap {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; display: none; align-items: center; justify-content: center;
       background: #f3f6f2; padding: 24px;
     }
     .auth-box {
@@ -70,14 +220,20 @@
     }
 
     .auth-right {
-      padding: 42px 48px; display: flex; flex-direction: column; justify-content: center; background: #fff;
+      padding: 36px 48px; display: flex; flex-direction: column; justify-content: center; background: #fff;
     }
+    .back-home-btn {
+      align-self: flex-start; background: #f1f5f9; border: none; color: #334155;
+      padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; margin-bottom: 14px;
+    }
+    .back-home-btn:hover { background: #e2e8f0; }
     .right-top-icon {
-      width: 66px; height: 66px; border-radius: 50%; background: #e8f5ec;
-      display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;
+      width: 62px; height: 62px; border-radius: 50%; background: #e8f5ec;
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;
     }
-    .auth-right h2 { font-size: 28px; font-weight: 800; text-align: center; color: #162419; }
-    .auth-right .sub { color: #64748b; font-size: 14px; text-align: center; margin: 6px 0 24px; }
+    .auth-right h2 { font-size: 27px; font-weight: 800; text-align: center; color: #162419; }
+    .auth-right .sub { color: #64748b; font-size: 14px; text-align: center; margin: 6px 0 22px; }
 
     .input-icon-wrap { position: relative; margin-bottom: 14px; }
     .input-icon-left {
@@ -126,7 +282,7 @@
     .btn-create-acc:hover { background: #e2f2e6; }
 
     .auth-footer-note {
-      margin-top: 20px; text-align: center; font-size: 13px; color: #475549;
+      margin-top: 18px; text-align: center; font-size: 13px; color: #475549;
       display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 500;
     }
 
@@ -256,9 +412,12 @@
 
     @media (max-width: 1100px) {
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .lp-cards-3 { grid-template-columns: 1fr; }
     }
     @media (max-width: 860px) {
+      .lp-links { display: none; }
+      .lp-hero, .lp-cards-2 { grid-template-columns: 1fr; padding-top: 40px; }
+      .lp-hero-title { font-size: 38px; }
       .auth-box { grid-template-columns: 1fr; }
       .auth-left { display: none; }
       .auth-right { padding: 32px 24px; }
@@ -270,6 +429,134 @@
   </style>
 </head>
 <body>
+
+<!-- MODERN PUBLIC LANDING HOME PAGE -->
+<div id="landingView" class="landing-wrap">
+  <header class="lp-nav">
+    <div class="lp-nav-inner">
+      <div class="lp-brand" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <div class="lp-brand-icon">🌱</div>
+        <span>FoodWise®</span>
+      </div>
+      <nav class="lp-links">
+        <a href="#lpHome">Home</a>
+        <a href="#lpHow">How It Works</a>
+        <a href="#lpHouseholds">For Households</a>
+        <a href="#lpRestaurants">For Restaurants</a>
+        <a href="#lpSafety">Safety & Impact</a>
+      </nav>
+      <div class="lp-nav-actions">
+        <button class="lp-theme-btn" id="lpThemeBtn" onclick="toggleLandingTheme()">☀️ Light</button>
+        <button class="lp-login-link" onclick="openAuthScreen(false)">Login</button>
+        <button class="lp-signup-btn" onclick="openAuthScreen(true)">Sign Up</button>
+      </div>
+    </div>
+  </header>
+
+  <section id="lpHome" class="lp-hero">
+    <div>
+      <div class="lp-eyebrow">
+        <span class="lp-eyebrow-dot"></span>
+        <span>SMART FOOD LIFECYCLE MANAGEMENT</span>
+      </div>
+      <h1 class="lp-hero-title">
+        Save Food When
+        It Matters.
+        <span>Wherever You Cook.</span>
+      </h1>
+      <p class="lp-hero-desc">
+        Track household groceries or restaurant kitchen stock with FEFO expiry alerts,
+        instant barcode scanning, and community surplus donations.
+      </p>
+      <div class="lp-cta-row">
+        <button class="lp-cta-primary" onclick="openAuthScreen(true)">Start Tracking &nbsp;→</button>
+        <button class="lp-cta-secondary" onclick="openAuthScreen(true, 'restaurant')">Join as Restaurant</button>
+      </div>
+      <div class="lp-checks">
+        <span><i>✓</i> FEFO Expiry Alerts</span>
+        <span><i>✓</i> Barcode Scanner</span>
+        <span><i>✓</i> Community Powered</span>
+      </div>
+    </div>
+
+    <div class="lp-visual-card">
+      <img class="lp-visual-img" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1000&q=80" alt="Fresh organic groceries and kitchen management" />
+      <div class="lp-floating-pill">
+        <div>
+          <div style="font-size:12px;color:#4ade80;font-weight:700;">● LIVE FEFO MONITORING</div>
+          <div style="font-size:14px;font-weight:600;margin-top:2px;">Fridge • Freezer • Pantry Tracking</div>
+        </div>
+        <button class="lp-signup-btn" style="padding:7px 14px;font-size:12.5px;" onclick="openAuthScreen(false)">Open App</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lpHow" class="lp-section">
+    <div class="lp-sec-head">
+      <h2>How FoodWise Works</h2>
+      <p>Three simple steps to eliminate kitchen waste and save money every month.</p>
+    </div>
+    <div class="lp-cards-3">
+      <div class="lp-card">
+        <span class="lp-card-badge">STEP 01 • SCAN & STORE</span>
+        <h3>Add Stock in Seconds</h3>
+        <p>Scan product barcodes with your camera or enter groceries manually with Fridge, Freezer, or Pantry locations.</p>
+      </div>
+      <div class="lp-card">
+        <span class="lp-card-badge">STEP 02 • FEFO ALERTS</span>
+        <h3>First-Expired, First-Out</h3>
+        <p>Get automatic topbar notifications 3 days before items expire alongside smart recipes using soon-expiring ingredients.</p>
+      </div>
+      <div class="lp-card">
+        <span class="lp-card-badge">STEP 03 • DONATE & ANALYZE</span>
+        <h3>Zero-Waste Community</h3>
+        <p>Donate surplus food to verified local shelters with admin approval and track financial waste savings in real time.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="lpHouseholds" class="lp-section">
+    <div class="lp-cards-2">
+      <div class="lp-card">
+        <span class="lp-card-badge">FOR HOUSEHOLDS</span>
+        <h3>Smart Home Kitchen Organizer</h3>
+        <p style="margin-bottom:16px;">Manage family dietary notes, automated shopping lists, expiry notifications, and daily meal suggestions effortlessly.</p>
+        <button class="lp-cta-primary" style="padding:10px 18px;font-size:13.5px;" onclick="openAuthScreen(true, 'household')">Create Household Account</button>
+      </div>
+      <div id="lpRestaurants" class="lp-card">
+        <span class="lp-card-badge">FOR RESTAURANTS</span>
+        <h3>Commercial Kitchen & Supplier Control</h3>
+        <p style="margin-bottom:16px;">Track supplier purchases, kitchen staff shifts, 7-day demand predictions, and BDT waste loss analytics from one dashboard.</p>
+        <button class="lp-cta-secondary" style="padding:10px 18px;font-size:13.5px;" onclick="openAuthScreen(true, 'restaurant')">Register Restaurant</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lpSafety" class="lp-section">
+    <div class="lp-sec-head">
+      <h2>Food Safety & Verified Donations</h2>
+      <p>Role-based access control and admin-verified surplus redistribution ensure safe food handling.</p>
+    </div>
+    <div class="lp-cards-3">
+      <div class="lp-card">
+        <h3>❄️ Storage Zone Tracking</h3>
+        <p>Separate shelf-life tracking across Fridge, Freezer, and Pantry storage zones prevents premature spoilage.</p>
+      </div>
+      <div class="lp-card">
+        <h3>♻️ Admin-Approved Donations</h3>
+        <p>Every surplus donation request is reviewed by System Admin before dispatch, keeping community food banks safe.</p>
+      </div>
+      <div class="lp-card">
+        <h3>📊 Real Consumption Forecast</h3>
+        <p>7-day restock predictions rely strictly on your real usage logs—preventing over-purchasing and dead stock.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="lp-footer">
+    🌱 FoodWise® — Save Food. Save Money. Save Earth.
+  </footer>
+</div>
 
 <!-- EXACT WELCOME / LOGIN VIEW -->
 <div id="authView" class="auth-wrap">
@@ -332,8 +619,10 @@
 
     <!-- Right Login / Register Form Panel -->
     <div class="auth-right">
+      <button type="button" class="back-home-btn" onclick="backToLanding()">← Back to Home</button>
+
       <div class="right-top-icon">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
           <path d="M4 5C4 5 11 5 12 13C13 5 20 5 20 5C20 5 20 13 13 15V20H11V15C4 13 4 5 4 5Z" fill="#22a34a"/>
           <path d="M9.5 11V17M14.5 11V17" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
@@ -543,6 +832,26 @@ const MENUS = {
   ]
 };
 
+function toggleLandingTheme() {
+  document.body.classList.toggle('lp-light');
+  const isLight = document.body.classList.contains('lp-light');
+  document.getElementById('lpThemeBtn').textContent = isLight ? '🌙 Dark' : '☀️ Light';
+}
+
+function openAuthScreen(showReg = false, defaultRole = 'household') {
+  document.getElementById('landingView').style.display = 'none';
+  document.getElementById('authView').style.display = 'flex';
+  toggleAuth(showReg);
+  if (showReg && document.getElementById('regRole')) {
+    document.getElementById('regRole').value = defaultRole;
+  }
+}
+
+function backToLanding() {
+  document.getElementById('authView').style.display = 'none';
+  document.getElementById('landingView').style.display = 'block';
+}
+
 function togglePassVisibility() {
   const inp = document.getElementById('loginPass');
   inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -664,7 +973,8 @@ function logout() {
   state.token = '';
   state.user = null;
   document.getElementById('appView').style.display = 'none';
-  document.getElementById('authView').style.display = 'flex';
+  document.getElementById('authView').style.display = 'none';
+  document.getElementById('landingView').style.display = 'block';
 }
 
 async function initApp() {
@@ -677,6 +987,7 @@ async function initApp() {
     const me = await api('/api/auth/me');
     state.user = me.user;
     state.context = me;
+    document.getElementById('landingView').style.display = 'none';
     document.getElementById('authView').style.display = 'none';
     document.getElementById('appView').style.display = 'flex';
 
@@ -906,10 +1217,11 @@ function renderAdminPage(el) {
                     <td>
                       ${isSelf ? '<small style="color:var(--muted)">Protected Admin</small>' : `
                         <button class="btn btn-sm btn-info" onclick="openEditUserModal(${u.id}, '${u.name.replace(/'/g, '')}')">Edit / Pass</button>
-                        <button class="btn btn-sm ${u.status === 'active' ? 'btn-danger' : 'btn-soft'}"
+                        <button class="btn btn-sm ${u.status === 'active' ? 'btn-warn' : 'btn-soft'}"
                           onclick="toggleUserStatus(${u.id}, '${u.status === 'active' ? 'disabled' : 'active'}')">
                           ${u.status === 'active' ? 'Disable' : 'Enable'}
                         </button>
+                        <button class="btn btn-sm btn-danger" onclick="adminDeleteUser(${u.id}, '${u.name.replace(/'/g, '')}')">Delete</button>
                       `}
                     </td>
                   </tr>
@@ -977,7 +1289,7 @@ function renderAdminPage(el) {
         <div class="card-head"><h3>Registered Households (${households.length})</h3></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Household Name</th><th>Owner</th><th>Email</th><th>Active Stock Batches</th><th>Status</th></tr></thead>
+            <thead><tr><th>Household Name</th><th>Owner</th><th>Email</th><th>Active Stock Batches</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
               ${households.map(h => `
                 <tr>
@@ -986,8 +1298,9 @@ function renderAdminPage(el) {
                   <td>${h.email}</td>
                   <td><span class="badge b-green">${h.active_batches} batches</span></td>
                   <td><span class="badge ${h.status === 'active' ? 'b-green' : 'b-red'}">${h.status}</span></td>
+                  <td><button class="btn btn-sm btn-danger" onclick="adminDeleteUser(${h.user_id || h.id}, '${h.household_name.replace(/'/g, '')}')">Delete</button></td>
                 </tr>
-              `).join('') || '<tr><td colspan="5">No households registered yet.</td></tr>'}
+              `).join('') || '<tr><td colspan="6">No households registered yet.</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -1001,7 +1314,7 @@ function renderAdminPage(el) {
         <div class="card-head"><h3>Registered Restaurants (${restaurants.length})</h3></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Restaurant Name</th><th>Manager</th><th>Email</th><th>Active Batches</th><th>Total Waste Loss</th></tr></thead>
+            <thead><tr><th>Restaurant Name</th><th>Manager</th><th>Email</th><th>Active Batches</th><th>Total Waste Loss</th><th>Action</th></tr></thead>
             <tbody>
               ${restaurants.map(r => `
                 <tr>
@@ -1010,8 +1323,9 @@ function renderAdminPage(el) {
                   <td>${r.email}</td>
                   <td><span class="badge b-blue">${r.active_batches} batches</span></td>
                   <td style="color:var(--danger);font-weight:700;">৳${Number(r.waste_loss || 0).toFixed(0)}</td>
+                  <td><button class="btn btn-sm btn-danger" onclick="adminDeleteUser(${r.user_id || r.id}, '${r.restaurant_name.replace(/'/g, '')}')">Delete</button></td>
                 </tr>
-              `).join('') || '<tr><td colspan="5">No restaurants registered yet.</td></tr>'}
+              `).join('') || '<tr><td colspan="6">No restaurants registered yet.</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -1036,11 +1350,12 @@ function renderAdminPage(el) {
                   <td>${d.qty} ${d.unit} (৳${Number(d.value).toFixed(0)})</td>
                   <td>${d.organization}</td>
                   <td><span class="badge ${d.status === 'approved' ? 'b-green' : d.status === 'rejected' ? 'b-red' : 'b-amber'}">${(d.status || 'pending').toUpperCase()}</span></td>
-                  <td>
+                  <td style="display:flex;gap:5px;flex-wrap:wrap;">
                     ${d.status === 'pending' ? `
                       <button class="btn btn-sm btn-primary" onclick="handleDonationStatus(${d.id}, 'approved')">Approve</button>
-                      <button class="btn btn-sm btn-danger" onclick="handleDonationStatus(${d.id}, 'rejected')">Reject</button>
-                    ` : '<small style="color:var(--muted)">Reviewed</small>'}
+                      <button class="btn btn-sm btn-warn" onclick="handleDonationStatus(${d.id}, 'rejected')">Reject</button>
+                    ` : ''}
+                    <button class="btn btn-sm btn-danger" onclick="adminDeleteDonation(${d.id})">Delete</button>
                   </td>
                 </tr>
               `).join('') || '<tr><td colspan="7">No donation requests yet.</td></tr>'}
@@ -1132,6 +1447,18 @@ function renderAdminPage(el) {
 
 async function handleDonationStatus(id, status) {
   await api(`/api/admin/donations/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+  await loadAllData(); renderPage();
+}
+
+async function adminDeleteUser(userId, label) {
+  if (!confirm(`Are you sure you want to permanently delete "${label}" and all associated data?`)) return;
+  await api(`/api/admin/users/${userId}`, { method: 'DELETE' });
+  await loadAllData(); renderPage();
+}
+
+async function adminDeleteDonation(id) {
+  if (!confirm('Delete this donation record permanently?')) return;
+  await api(`/api/admin/donations/${id}`, { method: 'DELETE' });
   await loadAllData(); renderPage();
 }
 
