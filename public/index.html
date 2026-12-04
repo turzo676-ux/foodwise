@@ -3,21 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FoodWise® — Smart Food Lifecycle Management</title>
+  <title>FoodWise — Every Bite Counts</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
+      --cream: #f7f6ef;
+      --green: #244b36;
+      --lime: #a9c96f;
+      --ink: #1d2c23;
+      --line: #e5e8df;
       --primary: #1b7a3d;
       --primary-dark: #145e2e;
       --primary-light: #e8f5ec;
-      --accent: #34d399;
       --bg: #f1f5f9;
       --sidebar: #0f172a;
       --sidebar-hover: #1e293b;
       --card: #ffffff;
       --text: #111827;
-      --muted: #64748b;
+      --muted: #66736a;
       --border: #e2e8f0;
       --danger: #dc2626;
       --danger-bg: #fee2e2;
@@ -25,158 +29,86 @@
       --warn-bg: #fef3c7;
       --info: #2563eb;
       --info-bg: #dbeafe;
-
-      /* Landing Page Theme Variables (Default Dark like Reference) */
-      --lp-bg: #0f1115;
-      --lp-surface: #171a21;
-      --lp-border: #262b36;
-      --lp-text: #f8fafc;
-      --lp-muted: #94a3b8;
-      --lp-accent: #4ade80;
-      --lp-btn-bg: #22c55e;
-      --lp-btn-text: #052e16;
     }
 
-    body.lp-light {
-      --lp-bg: #f6faf7;
-      --lp-surface: #ffffff;
-      --lp-border: #dbe8df;
-      --lp-text: #111827;
-      --lp-muted: #475569;
-      --lp-accent: #1b7a3d;
-      --lp-btn-bg: #1b7a3d;
-      --lp-btn-text: #ffffff;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
-    body { background: #f3f6f2; color: var(--text); min-height: 100vh; }
+    body { margin: 0; background: var(--cream); color: var(--ink); font-family: Inter, 'Segoe UI', system-ui, Arial, sans-serif; line-height: 1.6; min-height: 100vh; }
 
-    /* ================= MODERN PUBLIC LANDING HOME PAGE ================= */
-    .landing-wrap {
-      background: var(--lp-bg);
-      color: var(--lp-text);
-      min-height: 100vh;
-      transition: background .25s, color .25s;
-    }
-    .lp-nav {
-      position: sticky; top: 0; z-index: 50;
-      background: color-mix(in srgb, var(--lp-bg) 88%, transparent);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--lp-border);
-    }
-    .lp-nav-inner {
-      max-width: 1220px; margin: 0 auto; padding: 16px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    }
-    .lp-brand {
-      display: flex; align-items: center; gap: 10px;
-      font-size: 20px; font-weight: 800; color: var(--lp-text); text-decoration: none; cursor: pointer;
-    }
-    .lp-brand-icon {
-      width: 34px; height: 34px; border-radius: 9px; background: var(--lp-btn-bg);
-      color: var(--lp-btn-text); display: flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 16px;
-    }
-    .lp-links { display: flex; align-items: center; gap: 26px; }
-    .lp-links a {
-      color: var(--lp-muted); text-decoration: none; font-size: 14px; font-weight: 500; transition: .15s;
-    }
-    .lp-links a:hover { color: var(--lp-text); }
-    .lp-nav-actions { display: flex; align-items: center; gap: 12px; }
-    .lp-theme-btn {
-      background: var(--lp-surface); border: 1px solid var(--lp-border); color: var(--lp-text);
-      padding: 7px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .lp-login-link {
-      background: none; border: none; color: var(--lp-text); font-size: 14px;
-      font-weight: 600; padding: 8px 12px; cursor: pointer;
-    }
-    .lp-login-link:hover { color: var(--lp-accent); }
-    .lp-signup-btn {
-      background: var(--lp-btn-bg); color: var(--lp-btn-text); border: none;
-      padding: 9px 18px; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer;
-    }
-    .lp-signup-btn:hover { opacity: .92; }
+    /* ================= EXACT CREAM & GREEN PUBLIC LANDING PAGE ================= */
+    #landingView a { color: inherit; text-decoration: none; cursor: pointer; }
+    .wrap { width: min(1160px, calc(100% - 48px)); margin: auto; }
+    #landingView nav { height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 850; color: var(--green); }
+    .mark { width: 38px; height: 38px; border-radius: 13px; background: var(--green); color: white; display: grid; place-items: center; }
+    .links, .actions { display: flex; align-items: center; gap: 25px; font-size: 14px; font-weight: 650; color: #56635a; }
+    .actions { gap: 18px; color: var(--ink); }
+    .lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 20px; border-radius: 11px; font-weight: 750; border: 1px solid transparent; cursor: pointer; transition: .2s; }
+    .lp-btn.primary { background: var(--green); color: white; }
+    .lp-btn.primary:hover { opacity: .93; }
+    .lp-btn.outline { border-color: #cbd5c9; color: var(--green); background: transparent; }
+    .lp-btn.outline:hover { background: #eef2e8; }
+    .menu { display: none; }
 
-    /* Hero */
-    .lp-hero {
-      max-width: 1220px; margin: 0 auto; padding: 72px 24px 80px;
-      display: grid; grid-template-columns: 1.08fr 1fr; gap: 48px; align-items: center;
-    }
-    .lp-eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
-      color: var(--lp-muted); margin-bottom: 18px;
-    }
-    .lp-eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lp-accent); }
-    .lp-hero-title {
-      font-size: 54px; font-weight: 800; line-height: 1.08; letter-spacing: -1.2px; margin-bottom: 20px;
-    }
-    .lp-hero-title span { display: block; color: var(--lp-accent); }
-    .lp-hero-desc {
-      font-size: 16.5px; line-height: 1.65; color: var(--lp-muted); max-width: 500px; margin-bottom: 30px;
-    }
-    .lp-cta-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 30px; }
-    .lp-cta-primary {
-      background: var(--lp-btn-bg); color: var(--lp-btn-text); border: none;
-      padding: 14px 24px; border-radius: 10px; font-size: 15px; font-weight: 700;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-    }
-    .lp-cta-secondary {
-      background: var(--lp-surface); color: var(--lp-text); border: 1px solid var(--lp-border);
-      padding: 14px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
-    }
-    .lp-cta-secondary:hover { border-color: var(--lp-accent); }
-    .lp-checks {
-      display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
-      font-size: 13px; color: var(--lp-muted); font-weight: 500;
-    }
-    .lp-checks span { display: inline-flex; align-items: center; gap: 6px; }
-    .lp-checks i { color: var(--lp-accent); font-style: normal; font-weight: 800; }
+    .hero { padding: 76px 0 84px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 55px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: #315f43; font-size: 12px; font-weight: 850; letter-spacing: 1.6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); }
+    .hero h1 { font-size: clamp(48px, 6.3vw, 78px); line-height: 1.04; letter-spacing: -4px; margin: 20px 0; color: #1e3025; }
+    .hero h1 span { color: #71964d; }
+    .copy { max-width: 550px; color: var(--muted); font-size: 17px; line-height: 1.85; margin: 0 0 27px; }
+    .actions-row { display: flex; gap: 13px; flex-wrap: wrap; }
+    .trust { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 30px; color: #68766b; font-size: 13px; }
+    .trust b { color: #71964d; }
 
-    /* Hero Right Visual Card */
-    .lp-visual-card {
-      position: relative; border-radius: 22px; overflow: hidden;
-      border: 1px solid var(--lp-border); background: var(--lp-surface);
-      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.35);
-    }
-    .lp-visual-img {
-      width: 100%; height: 420px; object-fit: cover; display: block;
-    }
-    .lp-floating-pill {
-      position: absolute; bottom: 18px; left: 18px; right: 18px;
-      background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(10px);
-      border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;
-      padding: 14px 18px; color: #f8fafc;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
+    .visual { min-height: 420px; display: grid; place-items: center; position: relative; }
+    .orbit { position: absolute; width: 370px; height: 370px; border: 1px dashed #cbd7bd; border-radius: 50%; }
+    .orbit:before, .orbit:after { content: ""; position: absolute; border: 1px solid #e0e7d8; border-radius: 50%; inset: 32px; }
+    .orbit:after { inset: 68px; }
+    .core { width: 210px; height: 210px; border-radius: 50%; background: linear-gradient(145deg, #dce9c9, #a9c96f); display: grid; place-items: center; box-shadow: 0 24px 55px #53773d33; z-index: 1; font-size: 78px; color: #315f43; }
+    .float { position: absolute; background: #fffefa; border: 1px solid #edf0e8; border-radius: 16px; padding: 14px 17px; box-shadow: 0 18px 50px #1f392814; min-width: 165px; z-index: 2; }
+    .float strong { display: block; color: var(--green); font-size: 19px; }
+    .float small { color: var(--muted); font-size: 12px; }
+    .one { top: 28px; left: 0; }
+    .two { right: 0; top: 110px; }
+    .three { bottom: 22px; left: 32px; }
 
-    /* Landing Sections */
-    .lp-section {
-      max-width: 1220px; margin: 0 auto; padding: 64px 24px;
-      border-top: 1px solid var(--lp-border);
-    }
-    .lp-sec-head { margin-bottom: 34px; }
-    .lp-sec-head h2 { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
-    .lp-sec-head p { color: var(--lp-muted); font-size: 15.5px; }
-    .lp-cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-    .lp-cards-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-    .lp-card {
-      background: var(--lp-surface); border: 1px solid var(--lp-border);
-      border-radius: 16px; padding: 24px;
-    }
-    .lp-card-badge {
-      display: inline-block; padding: 4px 10px; border-radius: 999px;
-      font-size: 12px; font-weight: 700; background: rgba(74, 222, 128, 0.14); color: var(--lp-accent);
-      margin-bottom: 12px;
-    }
-    .lp-card h3 { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
-    .lp-card p { font-size: 14px; line-height: 1.6; color: var(--lp-muted); }
-    .lp-footer {
-      border-top: 1px solid var(--lp-border); padding: 28px 24px;
-      text-align: center; color: var(--lp-muted); font-size: 13.5px;
-    }
+    section.lp-content { padding: 78px 0; }
+    .white { background: #fffefa; }
+    .head { text-align: center; max-width: 660px; margin: 0 auto 40px; }
+    .head h2 { font-size: clamp(30px, 4vw, 45px); line-height: 1.15; letter-spacing: -1.5px; color: var(--green); margin: 13px 0; }
+    .head p { color: var(--muted); margin: 0; }
+
+    .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .feature { background: white; border: 1px solid var(--line); border-radius: 18px; padding: 23px; min-height: 205px; transition: .2s; }
+    .feature:hover { transform: translateY(-4px); box-shadow: 0 18px 50px #1f392814; }
+    .ico { width: 46px; height: 46px; border-radius: 14px; background: #edf3e5; color: var(--green); display: grid; place-items: center; font-size: 22px; margin-bottom: 17px; }
+    .feature h3 { font-size: 17px; margin: 0 0 7px; color: var(--green); }
+    .feature p, .step p { font-size: 13px; color: var(--muted); margin: 0; }
+
+    .steps, .audiences { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .step { padding: 26px; border-radius: 18px; background: #f1f5eb; border: 1px solid #e5ebdc; }
+    .step small { color: #789b50; font-weight: 900; letter-spacing: 1.5px; }
+    .step h3 { color: var(--green); margin: 10px 0 7px; }
+    .audiences { grid-template-columns: 1fr 1fr; }
+    .audience { padding: 32px; border-radius: 20px; background: var(--green); color: white; }
+    .audience.alt { background: #e9efdf; color: var(--green); }
+    .audience small { letter-spacing: 1.4px; font-weight: 850; }
+    .audience h3 { font-size: 27px; margin: 9px 0; }
+    .audience p { font-size: 14px; opacity: .82; margin-bottom: 14px; }
+    .audience a { font-weight: 800; font-size: 14px; display: inline-block; }
+
+    .cta { padding: 52px 24px; text-align: center; border-radius: 24px; background: #e8efdc; }
+    .cta h2 { font-size: clamp(29px, 4vw, 42px); color: var(--green); margin: 10px 0; }
+    .cta p { color: var(--muted); max-width: 570px; margin: 0 auto 22px; }
+
+    #landingView footer { background: #1e2923; color: #dce4dc; padding: 52px 0 22px; }
+    .footgrid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 30px; }
+    .footgrid h4 { color: white; margin: 4px 0 15px; }
+    .footgrid p, .footgrid a { font-size: 13px; color: #b9c5bb; }
+    .footgrid a { display: block; margin-bottom: 10px; }
+    .footgrid a:hover { color: var(--lime); }
+    .footbrand p { max-width: 250px; margin-top: 12px; }
+    .bottom { border-top: 1px solid #3a4940; margin-top: 35px; padding-top: 17px; display: flex; justify-content: space-between; color: #9eaca1; font-size: 12px; }
 
     /* ================= EXACT WELCOME / LOGIN PAGE ================= */
     .auth-wrap {
@@ -412,12 +344,12 @@
 
     @media (max-width: 1100px) {
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
-      .grid-2, .grid-3, .lp-cards-3 { grid-template-columns: 1fr; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
-    @media (max-width: 860px) {
-      .lp-links { display: none; }
-      .lp-hero, .lp-cards-2 { grid-template-columns: 1fr; padding-top: 40px; }
-      .lp-hero-title { font-size: 38px; }
+    @media (max-width: 900px) {
+      .features { grid-template-columns: repeat(2, 1fr); }
+      .footgrid { grid-template-columns: repeat(2, 1fr); }
+      .hero { gap: 25px; }
       .auth-box { grid-template-columns: 1fr; }
       .auth-left { display: none; }
       .auth-right { padding: 32px 24px; }
@@ -426,132 +358,189 @@
       .main-wrap { margin-left: 0; }
       .menu-toggle { display: inline-block; }
     }
+    @media (max-width: 680px) {
+      .wrap { width: calc(100% - 32px); }
+      #landingView nav { height: 70px; }
+      .links, .actions { display: none; }
+      .menu { display: block; background: white; border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; color: var(--green); cursor: pointer; }
+      #landingView nav.open { height: auto; flex-wrap: wrap; padding: 12px 0; }
+      #landingView nav.open .links, #landingView nav.open .actions { display: flex; width: 100%; order: 3; flex-wrap: wrap; gap: 14px; }
+      #landingView nav.open .actions { order: 4; }
+      .hero { padding: 48px 0; grid-template-columns: 1fr; gap: 8px; }
+      .visual { min-height: 340px; order: 2; }
+      .orbit { width: 290px; height: 290px; }
+      .core { width: 165px; height: 165px; font-size: 62px; }
+      .float { min-width: 135px; padding: 10px; }
+      .float strong { font-size: 16px; }
+      .one { top: 12px; }
+      .two { top: 90px; }
+      .three { bottom: 7px; left: 5px; }
+      .hero h1 { font-size: 52px; letter-spacing: -2.7px; }
+      .copy { font-size: 15px; }
+      section.lp-content { padding: 58px 0; }
+      .steps, .audiences { grid-template-columns: 1fr; }
+      .footgrid { grid-template-columns: 1fr 1fr; }
+      .footbrand { grid-column: 1/-1; }
+      .bottom { flex-direction: column; gap: 6px; }
+    }
+    @media (max-width: 390px) {
+      .features { grid-template-columns: 1fr; }
+      .actions-row .lp-btn { width: 100%; }
+      .footgrid { gap: 15px; }
+    }
   </style>
 </head>
 <body>
 
-<!-- MODERN PUBLIC LANDING HOME PAGE -->
-<div id="landingView" class="landing-wrap">
-  <header class="lp-nav">
-    <div class="lp-nav-inner">
-      <div class="lp-brand" onclick="window.scrollTo({top:0,behavior:'smooth'})">
-        <div class="lp-brand-icon">🌱</div>
-        <span>FoodWise®</span>
+<!-- PUBLIC LANDING HOME PAGE -->
+<div id="landingView">
+  <header class="wrap">
+    <nav id="nav">
+      <a class="brand" href="#home"><span class="mark">F</span>FoodWise</a>
+      <div class="links">
+        <a href="#home">Home</a>
+        <a href="#how">How It Works</a>
+        <a href="#features">Features</a>
+        <a href="#households">For Households</a>
+        <a href="#restaurants">For Restaurants</a>
       </div>
-      <nav class="lp-links">
-        <a href="#lpHome">Home</a>
-        <a href="#lpHow">How It Works</a>
-        <a href="#lpHouseholds">For Households</a>
-        <a href="#lpRestaurants">For Restaurants</a>
-        <a href="#lpSafety">Safety & Impact</a>
-      </nav>
-      <div class="lp-nav-actions">
-        <button class="lp-theme-btn" id="lpThemeBtn" onclick="toggleLandingTheme()">☀️ Light</button>
-        <button class="lp-login-link" onclick="openAuthScreen(false)">Login</button>
-        <button class="lp-signup-btn" onclick="openAuthScreen(true)">Sign Up</button>
+      <div class="actions">
+        <a onclick="openAuthScreen(false)">Log In</a>
+        <a class="lp-btn primary" onclick="openAuthScreen(true)">Create Account</a>
       </div>
-    </div>
+      <button class="menu" onclick="document.getElementById('nav').classList.toggle('open')" aria-label="Toggle menu">☰</button>
+    </nav>
   </header>
 
-  <section id="lpHome" class="lp-hero">
-    <div>
-      <div class="lp-eyebrow">
-        <span class="lp-eyebrow-dot"></span>
-        <span>SMART FOOD LIFECYCLE MANAGEMENT</span>
+  <main>
+    <section class="wrap hero" id="home">
+      <div>
+        <div class="eyebrow"><i class="dot"></i> SMART FOOD MANAGEMENT</div>
+        <h1>Every Bite<br>Counts.<br><span>Every Food Matters.</span></h1>
+        <p class="copy">Take control of your food inventory, track expiry dates and reduce food waste. FoodWise helps households and restaurants make smarter food decisions every day.</p>
+        <div class="actions-row">
+          <a class="lp-btn primary" onclick="openAuthScreen(true)">Get Started →</a>
+          <a class="lp-btn outline" href="#features">Explore Features</a>
+        </div>
+        <div class="trust">
+          <span><b>✓</b> Smart Inventory</span>
+          <span><b>✓</b> Expiry Alerts</span>
+          <span><b>✓</b> Less Food Waste</span>
+        </div>
       </div>
-      <h1 class="lp-hero-title">
-        Save Food When
-        It Matters.
-        <span>Wherever You Cook.</span>
-      </h1>
-      <p class="lp-hero-desc">
-        Track household groceries or restaurant kitchen stock with FEFO expiry alerts,
-        instant barcode scanning, and community surplus donations.
-      </p>
-      <div class="lp-cta-row">
-        <button class="lp-cta-primary" onclick="openAuthScreen(true)">Start Tracking &nbsp;→</button>
+      <div class="visual">
+        <div class="orbit"></div>
+        <div class="core">♧</div>
+        <div class="float one"><strong>✓ Food saved</strong><small>Make every item count</small></div>
+        <div class="float two"><strong>◷ Expiry alerts</strong><small>Stay ahead of expiry dates</small></div>
+        <div class="float three"><strong>▤ Smart inventory</strong><small>Know what you have</small></div>
       </div>
-      <div class="lp-checks">
-        <span><i>✓</i> FEFO Expiry Alerts</span>
-        <span><i>✓</i> Barcode Scanner</span>
-        <span><i>✓</i> Community Powered</span>
-      </div>
-    </div>
+    </section>
 
-    <div class="lp-visual-card">
-      <img class="lp-visual-img" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1000&q=80" alt="Fresh organic groceries and kitchen management" />
-      <div class="lp-floating-pill">
+    <section class="lp-content white" id="features">
+      <div class="wrap">
+        <div class="head">
+          <div class="eyebrow"><i class="dot"></i> WHAT FOODWISE DOES</div>
+          <h2>Everything you need to manage food better.</h2>
+          <p>Simple tools that help you keep track of food, use it on time and make less waste.</p>
+        </div>
+        <div class="features">
+          <article class="feature"><div class="ico">▦</div><h3>Smart Inventory</h3><p>Keep household or restaurant food items organized in one place.</p></article>
+          <article class="feature"><div class="ico">◷</div><h3>Expiry Tracking</h3><p>Track expiry dates and get timely reminders before food expires.</p></article>
+          <article class="feature"><div class="ico">⇅</div><h3>FEFO Guidance</h3><p>Use First Expired, First Out recommendations to prioritize food.</p></article>
+          <article class="feature"><div class="ico">▥</div><h3>Waste Analytics</h3><p>Understand food waste and monitor its estimated cost.</p></article>
+          <article class="feature"><div class="ico">♡</div><h3>Food Donation</h3><p>Keep track of surplus food that can be shared or donated.</p></article>
+          <article class="feature"><div class="ico">⌂</div><h3>Storage Tracking</h3><p>Record whether food is stored in the fridge, freezer or pantry.</p></article>
+          <article class="feature"><div class="ico">⌕</div><h3>Food Records</h3><p>Maintain useful records of purchases, consumption and stock.</p></article>
+          <article class="feature"><div class="ico">▤</div><h3>Clear Reports</h3><p>View summaries that help you make better food management choices.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-content" id="how">
+      <div class="wrap">
+        <div class="head">
+          <div class="eyebrow"><i class="dot"></i> HOW IT WORKS</div>
+          <h2>A smarter food routine in three steps.</h2>
+          <p>FoodWise makes everyday food management easier and more organized.</p>
+        </div>
+        <div class="steps">
+          <article class="step"><small>STEP 01</small><h3>Add your food</h3><p>Record food items, quantities, purchase details and expiry dates.</p></article>
+          <article class="step"><small>STEP 02</small><h3>Track and manage</h3><p>Check your inventory, storage locations and upcoming expiry alerts.</p></article>
+          <article class="step"><small>STEP 03</small><h3>Reduce food waste</h3><p>Use food on time, monitor waste and manage surplus food responsibly.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-content white" id="households">
+      <div class="wrap">
+        <div class="head">
+          <div class="eyebrow"><i class="dot"></i> BUILT FOR REAL KITCHENS</div>
+          <h2>One platform. Two ways to make a difference.</h2>
+          <p>FoodWise supports both home kitchens and restaurant operations.</p>
+        </div>
+        <div class="audiences">
+          <article class="audience">
+            <small>FOR HOUSEHOLDS</small>
+            <h3>Make your kitchen smarter.</h3>
+            <p>Organize groceries, check expiry dates, manage family food stocks and reduce household waste.</p>
+            <a onclick="openAuthScreen(true, 'household')">Start as a Household Owner →</a>
+          </article>
+          <article class="audience alt" id="restaurants">
+            <small>FOR RESTAURANTS</small>
+            <h3>Make every ingredient count.</h3>
+            <p>Manage restaurant inventory, monitor food batches, track waste and handle surplus food efficiently.</p>
+            <a onclick="openAuthScreen(true, 'restaurant')">Start as a Restaurant →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-content">
+      <div class="wrap">
+        <div class="cta">
+          <div class="eyebrow"><i class="dot"></i> START WITH FOODWISE</div>
+          <h2>Small steps. Less waste. Better choices.</h2>
+          <p>Bring your food records together and build a smarter way to manage what you eat and store.</p>
+          <a class="lp-btn primary" onclick="openAuthScreen(true)">Create Your Account →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footgrid">
+        <div class="footbrand">
+          <a class="brand" style="color:white" href="#home"><span class="mark" style="background:#a9c96f;color:#1e2923">F</span>FoodWise</a>
+          <p>Smarter food management for households and restaurants. Track food, reduce waste and make every bite count.</p>
+        </div>
         <div>
-          <div style="font-size:12px;color:#4ade80;font-weight:700;">● LIVE FEFO MONITORING</div>
-          <div style="font-size:14px;font-weight:600;margin-top:2px;">Fridge • Freezer • Pantry Tracking</div>
+          <h4>Explore</h4>
+          <a href="#home">Home</a>
+          <a href="#how">How It Works</a>
+          <a href="#features">Features</a>
+          <a href="#households">For Households</a>
+          <a href="#restaurants">For Restaurants</a>
+        </div>
+        <div>
+          <h4>Get Started</h4>
+          <a onclick="openAuthScreen(true)">Create Account</a>
+          <a onclick="openAuthScreen(false)">Log In</a>
+          <a href="#features">Explore Features</a>
+        </div>
+        <div>
+          <h4>FoodWise</h4>
+          <a href="#how">Our Mission</a>
+          <a href="#features">Food Waste Awareness</a>
+          <a href="mailto:admin@foodwise.com">Contact: admin@foodwise.com</a>
+        </div>
+      </div>
+      <div class="bottom">
+        <span>© 2026 FoodWise. All rights reserved.</span>
+        <span>Designed for smarter and more sustainable food management.</span>
       </div>
     </div>
-  </section>
-
-  <section id="lpHow" class="lp-section">
-    <div class="lp-sec-head">
-      <h2>How FoodWise Works</h2>
-      <p>Three simple steps to eliminate kitchen waste and save money every month.</p>
-    </div>
-    <div class="lp-cards-3">
-      <div class="lp-card">
-        <span class="lp-card-badge">STEP 01 • SCAN & STORE</span>
-        <h3>Add Stock in Seconds</h3>
-        <p>Scan product barcodes with your camera or enter groceries manually with Fridge, Freezer, or Pantry locations.</p>
-      </div>
-      <div class="lp-card">
-        <span class="lp-card-badge">STEP 02 • FEFO ALERTS</span>
-        <h3>First-Expired, First-Out</h3>
-        <p>Get automatic topbar notifications 3 days before items expire alongside smart recipes using soon-expiring ingredients.</p>
-      </div>
-      <div class="lp-card">
-        <span class="lp-card-badge">STEP 03 • DONATE & ANALYZE</span>
-        <h3>Zero-Waste Community</h3>
-        <p>Donate surplus food to verified local shelters with admin approval and track financial waste savings in real time.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="lpHouseholds" class="lp-section">
-    <div class="lp-cards-2">
-      <div class="lp-card">
-        <span class="lp-card-badge">FOR HOUSEHOLDS</span>
-        <h3>Smart Home Kitchen Organizer</h3>
-        <p style="margin-bottom:16px;">Manage family dietary notes, automated shopping lists, expiry notifications, and daily meal suggestions effortlessly.</p>
-        <button class="lp-cta-primary" style="padding:10px 18px;font-size:13.5px;" onclick="openAuthScreen(true, 'household')">Create Household Account</button>
-      </div>
-      <div id="lpRestaurants" class="lp-card">
-        <span class="lp-card-badge">FOR RESTAURANTS</span>
-        <h3>Commercial Kitchen & Supplier Control</h3>
-        <p style="margin-bottom:16px;">Track supplier purchases, kitchen staff shifts, 7-day demand predictions, and BDT waste loss analytics from one dashboard.</p>
-        <button class="lp-cta-secondary" style="padding:10px 18px;font-size:13.5px;" onclick="openAuthScreen(true, 'restaurant')">Register Restaurant</button>
-      </div>
-    </div>
-  </section>
-
-  <section id="lpSafety" class="lp-section">
-    <div class="lp-sec-head">
-      <h2>Food Safety & Verified Donations</h2>
-      <p>Role-based access control and admin-verified surplus redistribution ensure safe food handling.</p>
-    </div>
-    <div class="lp-cards-3">
-      <div class="lp-card">
-        <h3>❄️ Storage Zone Tracking</h3>
-        <p>Separate shelf-life tracking across Fridge, Freezer, and Pantry storage zones prevents premature spoilage.</p>
-      </div>
-      <div class="lp-card">
-        <h3>♻️ Admin-Approved Donations</h3>
-        <p>Every surplus donation request is reviewed by System Admin before dispatch, keeping community food banks safe.</p>
-      </div>
-      <div class="lp-card">
-        <h3>📊 Real Consumption Forecast</h3>
-        <p>7-day restock predictions rely strictly on your real usage logs—preventing over-purchasing and dead stock.</p>
-      </div>
-    </div>
-  </section>
-
-  <footer class="lp-footer">
-    🌱 FoodWise® — Save Food. Save Money. Save Earth.
   </footer>
 </div>
 
@@ -828,12 +817,6 @@ const MENUS = {
     { id: 'members', icon: '👨‍👩‍👧‍👦', label: 'Family Management' }
   ]
 };
-
-function toggleLandingTheme() {
-  document.body.classList.toggle('lp-light');
-  const isLight = document.body.classList.contains('lp-light');
-  document.getElementById('lpThemeBtn').textContent = isLight ? '🌙 Dark' : '☀️ Light';
-}
 
 function openAuthScreen(showReg = false, defaultRole = 'household') {
   document.getElementById('landingView').style.display = 'none';
@@ -2262,7 +2245,7 @@ function removeShopItem(idx) {
   renderPage();
 }
 
-/* ================= BARCODE SCANNER (CAMERA + DB + GLOBAL API + NEW ITEM) ================= */
+/* ================= BARCODE SCANNER ================= */
 async function lookupBarcode() {
   const code = document.getElementById('scanCodeInput').value.trim();
   if (!code) return;
